@@ -43,7 +43,7 @@ function Wizard() {
   return (
     <div className="app">
       <header>
-        <div className="marca">Rezinhas</div>
+        <div className="marca">Rezinhas <span className="teste">versão de teste</span></div>
         <ol className="progresso" aria-label="Passos">
           {PASSOS.map((p, i) => <li key={p} className={i === s.passo ? 'atual' : i < s.passo ? 'feito' : ''} aria-current={i === s.passo ? 'step' : undefined}>{p}</li>)}
         </ol>
