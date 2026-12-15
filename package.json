@@ -5,7 +5,7 @@
   "scripts": {
     "content:import": "node scripts/import-kit.mjs",
     "content:validate": "node scripts/validate-content.mjs",
-    "test": "node scripts/validate-content.mjs && node --test"
+    "test": "node scripts/validate-content.mjs && node --experimental-strip-types --test tests/*.test.mjs packages/engine/test/*.test.ts"
   },
   "devDependencies": {
     "zod": "^3.23.8"
