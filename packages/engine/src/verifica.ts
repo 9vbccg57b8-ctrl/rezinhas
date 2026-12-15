@@ -86,7 +86,7 @@ export async function lerPdf(bytes: Uint8Array): Promise<PaginaLida[]> {
   });
 }
 
-function confereGlifos(span: Span, porNome: Map<string, Fonte>): string | null {
+export function confereGlifos(span: Span, porNome: Map<string, Fonte>): string | null {
   const f = [...porNome].find(([ps]) => span.font.startsWith(ps))?.[1];
   if (!f) return `fonte desconhecida ${span.font}`;
   const txt = (span.text ?? '').replace(/ $/, '');
