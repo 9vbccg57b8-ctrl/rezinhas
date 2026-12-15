@@ -17,12 +17,17 @@ export const rezasDoEvento = (evento: string) => Object.values(CATALOGO).filter(
 
 export const URL_FONTES = { hebraico: urlHebraica, 'Crimson Text': urlCorpo, Cardo: urlTitulo };
 
-export const EVENTOS = [
-  { id: 'casamento', nome: 'Casamento', disponivel: true },
-  { id: 'brit-mila', nome: 'Brit milá', disponivel: false },
+export interface Evento { id: string; nome: string; disponivel: boolean; produto?: string; pendentes?: string[] }
+export const EVENTOS: Evento[] = [
+  { id: 'casamento', nome: 'Casamento', disponivel: true, produto: 'sanfona' },
+  // As rezas do brit (tehilim-6 e reza-choro) estão em revisão do hebraico e entram quando os JSON forem aprovados.
+  { id: 'brit-mila', nome: 'Brit milá', disponivel: true, produto: 'livreto ou cartão', pendentes: ['Tehilim 6 (Salmo 6)', 'Reza do choro (Yehi Ratson)'] },
   { id: 'bar-mitzva', nome: 'Bar/bat mitzvá', disponivel: false },
   { id: 'outro', nome: 'Outro', disponivel: false },
 ];
+
+/** Nome da reza na tela, sempre no mesmo padrão (só a primeira letra maiúscula). Não muda o texto que vai no PDF. */
+export const nomeNaTela = (n: string) => { const m = n.trim().toLocaleLowerCase('pt-BR'); return m.charAt(0).toLocaleUpperCase('pt-BR') + m.slice(1); };
 
 export const IDIOMAS: Record<string, string> = { he: 'Hebraico', pt: 'Português', es: 'Espanhol' };
 

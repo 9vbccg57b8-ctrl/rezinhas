@@ -108,3 +108,24 @@ test('mensagem para a gráfica: 400 unidades no formato grande = 200 folhas 33 �
     assert.match(m, /6 dobras/);
   }
 });
+
+// PNG RGB simples (gradiente), feito aqui para não depender de arquivo
+import { deflateSync } from 'node:zlib';
+function pngTeste(w: number, h: number): Uint8Array {
+  const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (t: string, d: Buffer) => { const len = Buffer.alloc(4); len.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; raw[o] = 230; raw[o + 1] = 200 + (x * 40 / w | 0); raw[o + 2] = 210; }
+  return new Uint8Array(Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
+}
+
+test('imagem de fundo (cada painel e sanfona inteira): passa nas verificações e avisa resolução baixa', async () => {
+  for (const modo of ['painel', 'inteira'] as const) {
+    const r = await geraPdf({ ...projetoKit(), imagemFundo: { bytes: pngTeste(120, 240), tipo: 'png', modo } }, rec);
+    writeFileSync(`${OUT}fundo_${modo}.pdf`, r.bytes);
+    assert.deepEqual(falhas(await verifica(r, rec, 'classico')), []);
+    assert.ok(r.avisos.some(a => a.includes('pouca resolução')), modo);
+  }
+});

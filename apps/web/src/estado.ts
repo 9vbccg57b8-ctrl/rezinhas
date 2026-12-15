@@ -13,7 +13,10 @@ export interface EstadoProjeto {
   formato: string;
   tema: string;
   destaque: string | null;
+  corTexto: string | null;
+  corFundo: string | null;     // null = a do tema
   semFundo: boolean;
+  imagemFundo: { b64: string; tipo: 'png' | 'jpg'; modo: 'painel' | 'inteira'; largura: number; altura: number } | null;
   monograma: { tipo: 'iniciais'; texto: string } | { tipo: 'imagem'; pngBase64: string };
   capa: { evento: string; nomes: string; data: string; aNoite: boolean; mostrarHebraica: boolean; frase: string };
   qr: boolean;
@@ -26,7 +29,7 @@ export const inicial = (): EstadoProjeto => ({
   versao: 1, passo: 0, evento: 'casamento',
   rezas: rezasDoEvento('casamento').map(r => r.id),
   idiomas: ['pt', 'he'], montagem: 'A', formato: 'compacta', tema: 'classico',
-  destaque: null, semFundo: false,
+  destaque: null, corTexto: null, corFundo: null, semFundo: false, imagemFundo: null,
   monograma: { tipo: 'iniciais', texto: '' },
   capa: { evento: 'Casamento', nomes: '', data: '', aNoite: false, mostrarHebraica: true, frase: '' },
   qr: false, quantidade: 100,

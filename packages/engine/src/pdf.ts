@@ -1,7 +1,7 @@
 // C3–C5 — Gera o PDF da sanfona para a gráfica: 2 páginas (frente e verso),
 // sangria de 3 mm, marcas de corte nos cantos e marcas de dobra no topo e na
 // base de cada vinco, fora da área final. Roda igual no Node e no navegador.
-import { PDFDocument, type PDFName, type PDFImage } from 'pdf-lib';
+import { PDFDocument, pushGraphicsState, popGraphicsState, rectangle, clip, endPath, type PDFName, type PDFImage, type PDFPage } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import qrcode from 'qrcode-generator';
 import { Fonte, MM, diagrama, encaixa, ehHebraico, type Bloco } from './texto.ts';
@@ -34,6 +34,20 @@ export interface Projeto {
     monograma: { tipo: 'iniciais'; texto: string } | { tipo: 'imagem'; png: Uint8Array };
   };
   qr?: { url: string; legenda?: string };
+  /** Imagem de fundo ou moldura da pessoa. 'painel': repete em cada painel; 'inteira': uma imagem em toda a sanfona aberta. */
+  imagemFundo?: { bytes: Uint8Array; tipo: 'png' | 'jpg'; modo: 'painel' | 'inteira' };
+}
+
+export const DPI_MINIMO = 200;
+
+/** Desenha a imagem cobrindo o retângulo (corta o que sobra, sem deformar). Devolve a resolução efetiva em dpi. */
+function cobre(page: PDFPage, img: PDFImage, x: number, y: number, w: number, h: number, corte = { x, w }): number {
+  const esc = Math.max(w / img.width, h / img.height);
+  const iw = img.width * esc, ih = img.height * esc;
+  page.pushOperators(pushGraphicsState(), rectangle(corte.x, y, corte.w, h), clip(), endPath());
+  page.drawImage(img, { x: x + (w - iw) / 2, y: y + (h - ih) / 2, width: iw, height: ih });
+  page.pushOperators(popGraphicsState());
+  return img.width / (iw / 72);
 }
 
 export interface Recursos {
@@ -103,6 +117,9 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
   for (const f of Object.values(fontes)) embutidas.set(f, await doc.embedFont(f.bytes, { subset: false }));
   let img: PDFImage | null = null;
   if (p.capa.monograma.tipo === 'imagem') img = await doc.embedPng(p.capa.monograma.png);
+  let fundoImg: PDFImage | null = null;
+  if (p.imagemFundo) fundoImg = p.imagemFundo.tipo === 'png' ? await doc.embedPng(p.imagemFundo.bytes) : await doc.embedJpg(p.imagemFundo.bytes);
+  let dpiFundo = Infinity;
 
   const faces: FaceGerada[] = [];
   const lados: Array<['frente' | 'verso', Face[]]> = [['frente', imp.frente], ['verso', imp.verso]];
@@ -116,6 +133,17 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
 
     // fundo, estendido até a sangria
     if (tm.fundo) { pc.cor(tm.fundo); pc.retangulo(ox - S, oy - S, N * L + 2 * S, A + 2 * S, true); }
+    if (fundoImg) {
+      if (p.imagemFundo!.modo === 'inteira') {
+        dpiFundo = Math.min(dpiFundo, cobre(page, fundoImg, ox - S, oy - S, N * L + 2 * S, A + 2 * S));
+      } else {
+        for (let i = 0; i < N; i++) {
+          // nas bordas de fora vai até a sangria; nas dobras para exatamente no vinco
+          const x0 = ox + i * L - (i === 0 ? S : 0), x1 = ox + (i + 1) * L + (i === N - 1 ? S : 0);
+          dpiFundo = Math.min(dpiFundo, cobre(page, fundoImg, ox + i * L - S, oy - S, L + 2 * S, A + 2 * S, { x: x0, w: x1 - x0 }));
+        }
+      }
+    }
 
     lista.forEach((face, pos) => {
       const x = ox + pos * L;
@@ -183,6 +211,7 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
     }
     pc.salva();
   }
+  if (fundoImg && dpiFundo < DPI_MINIMO) avisos.push(`A imagem de fundo tem pouca resolução (${Math.round(dpiFundo)} dpi no tamanho final; o ideal é 300). Pode sair borrada.`);
   const bytes = await doc.save();
   return { bytes, imp, formato: fmt, medidas: med, faces, paginaPt: { l: pagL, a: pagA }, origemPt: { x: ox, y: oy }, avisos, ms: Math.round(performance.now() - t0) };
 }
