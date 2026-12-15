@@ -57,6 +57,7 @@ export class Fonte {
 }
 
 const palavras = p => p.split(' ').filter(w => w.length > 0);
+// espaço visual entre palavras: no bloco justificado vira espaço esticado; o espaço duplo do original é guardado como um só
 
 // Diagrama um bloco (título + parágrafos) numa caixa de largura w (pt) com corpo `size`.
 export function diagrama({ titulo, paras, fonte, fonteTitulo, size, tituloSize, w, rtl, leading, paraGap, bugPartePalavra = false }) {
@@ -146,6 +147,7 @@ export function desenha(page, ctx, fontesPdf, d, x0, yTopo, w, rtl, cor = [0.1, 
       op('BT');
       op('Tf', key, PDFNumber.of(l.sz));
       for (const g of p.s.glyphs) {
+        if (g.g === 0) throw new Error(`A fonte ${l.f.nome} não tem glifo para «${p.t}»`);
         op('Tm', PDFNumber.of(1), PDFNumber.of(0), PDFNumber.of(0), PDFNumber.of(1),
           PDFNumber.of(+(x0 + xs[i] + g.x * l.sz).toFixed(3)), PDFNumber.of(+(base + g.y * l.sz).toFixed(3)));
         op('Tj', PDFHexString.of(g.g.toString(16).padStart(4, '0')));

@@ -1,10 +1,11 @@
 {
-  "name": "spike",
+  "name": "rezinhas-spike",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "verifica": "node pdflib/verify-run.mjs out/sanfona_s2.pdf \"David Libre\"",
+    "prova": "node fontes/prova.mjs out/fontes_teste.pdf"
   },
   "keywords": [],
   "author": "",
@@ -16,5 +17,12 @@
     "harfbuzzjs": "^1.6.4",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.7.284"
-  }
+  },
+  "devDependencies": {
+    "@myriaddreamin/typst-ts-web-compiler": "^0.7.0",
+    "@myriaddreamin/typst.ts": "^0.7.0",
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^26.2.0"
+  },
+  "private": true
 }
