@@ -1,0 +1,80 @@
+{
+  "id": "noivos",
+  "nome": {
+    "pt": "PRECE DO PÚBLICO PELOS NOIVOS",
+    "es": "Plegaria Para Los Novios"
+  },
+  "eventos": [
+    "casamento"
+  ],
+  "ordemSugerida": 1,
+  "origem": null,
+  "observacoes": [],
+  "versoes": [
+    {
+      "idioma": "he",
+      "costume": "geral",
+      "titulo": "תְּפִלָּה לַצִּבּוּר עַל הֶחָתָן וְהַכַּלָּה",
+      "paragrafos": [
+        "יְהִי רָצוֹן מִלְּפָנֶיךָ ה' אֱלֹקֵינוּ וֶאֱלֹקֵי אֲבוֹתֵינוּ שֶׁתַּשְׁרֶה שְׁכִינָתְךָ בַּבַּיִת הַזֶּה וּתְסַיֵּעַ לֶחָתָן וּלְכַלָּה לִבְנוֹת בַּיִת בְּשָׂשׂוֹן וְשִׂמְחָה. בַּיִת שֶׁיִּשְׁרוּ בוֹ תָּמִיד הַגִּילָה וְהָרִנָּה הַדִּיצָה וְהַחֶדְוָה. בַּיִת מָלֵא קְדֻשָּׁה וְטָהֳרָה. בַּיִת מָלֵא בְּבִרְכַּת ה', בַּיִת שֶׁמְּקָרֵב גְּאֻלָּתָם שֶׁל יִשְׂרָאֵל.",
+        "אָנָּא ה' זָכָה אֶת הֶחָתָן וְהַכַּלָּה לִחְיוֹת בְּאַהֲבָה אַחֲוָה שָׁלוֹם וְרֵעוּת. זָכָה אוֹתָם לִשְׂמֹחַ אַחֵד בִּשְׁנֵי. זָכָה אוֹתָם בְּפַרְנָסָה טוֹבָה. זָכָה אוֹתָם בְּבָנִים וּבְבָנוֹת בְּרִיאִים וּשְׁלֵמִים.",
+        "אָנָּא ה' זָכָה אוֹתָנוּ לְשַׂמֵּחַ אֶת לֵב הֶחָתָן וְהַכַּלָּה וְיִתְקַיֵּם בָּנוּ \"כָּל הַמְשַׂמֵּחַ חָתָן וְכַלָּה כְּאִלּוּ הִקְרִיב תּוֹדָה וּכְאִלּוּ בָּנָה חָרְבָּה מֵחָרְבוֹת יְרוּשָׁלַיִם\". וְתִתְקַיֵּם בָּהֶם וּבְכָל יִשְׂרָאֵל הַשִּׂמְחָה הַזּוֹ, וְתַרְבֶּה וְתַעֲלֶה מַעֲלָה מַעֲלָה בְּלִי הֶפְסֵק. עַד שֶׁנִּזְכֶּה לִגְאֻלָּה שְׁלֵמָה. אָמֵן כֵּן יְהִי רָצוֹן."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "Digitado a partir de foto: precisa da revisão da Tally (pendência aberta)."
+      ],
+      "fonteDoTexto": "digitado a partir de fotos dos cartões enviadas pela Tally (chat do kit); rezas_hebraico.json MD5 d7d59c30cd20803e4200cc30153b769a",
+      "tradutor": null,
+      "licenca": "texto litúrgico; cartões fornecidos pela Tally",
+      "sha256": "6a1d5a144c4aa059685f2c36588ab4d0248b46066fc02ab5279adadd606f28a9"
+    },
+    {
+      "idioma": "pt",
+      "costume": "geral",
+      "titulo": "PRECE DO PÚBLICO PELOS NOIVOS",
+      "paragrafos": [
+        "Que seja a vontade perante Ti, ó Eterno, nosso D’us e D’us de nossos pais, que recaia sua providencia neste lar, e ajude o noivo e a noiva a construir um lar de regozijo e alegria. Um lar onde recaia sempre contentamento, júbilo, felicidade e deleite. Um lar repleto de santidade e pureza. Um lar repleto de Benção Divina. Um lar que aproxime a redenção de Israel.",
+        "Rogo, ó Eterno: Dê méritos ao noivo e à noiva para que vivam com amor, fraternidade, paz e amizade. Dê-lhes mérito para que se alegrem um com o outro. Dê-lhes mérito de ter um bom sustento. Que sejam merecedores de filhos e filhas sadios e íntegros.",
+        "Rogo, ó Eterno: Dê-nos o mérito de alegrar o coração dos noivos e que se cumpra por nós: “Aquele que alegra os noivos é como se tivesse oferecido um Sacrifício de Todá (Graça), e como se tivesse reconstruído uma das ruínas de Jerusalém” E que se realize sobre eles e sobre todo Israel essa alegria, e essa se multiplique e aumente sem limites, até que tenhamos o mérito da Redenção Final.\nAmén, que assim seja Sua vontade."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "Digitado a partir de foto."
+      ],
+      "fonteDoTexto": "digitado a partir de fotos dos cartões, mantendo a grafia do cartão; rezas_portugues.json MD5 1a0209ce30a5362c03cd87884605f3a3",
+      "tradutor": "não registrado",
+      "licenca": "tradução da Tally ou autorizada por ela (Plano 360º, Decisões já tomadas)",
+      "sha256": "57b5b9c6d2a167dadafe07ad9710f281f5e48bfac8d94c050662a2a34a0589a8"
+    },
+    {
+      "idioma": "es",
+      "costume": "geral",
+      "titulo": "Plegaria Para Los Novios",
+      "paragrafos": [
+        "Sea Tu voluntad, oh Eterno, nuestro Dios y Dios de nuestros padres, que hagas reposar Tu Presencia Divina en este hogar y ayudes al novio y a la novia a construir un hogar de gozo y alegría. Un hogar donde reinen siempre el regocijo y el júbilo, la dicha y el deleite. Un hogar lleno de santidad y pureza. Un hogar lleno de la bendición del Eterno. Un hogar que acerque la redención de Israel.",
+        "Te ruego, oh Eterno: concede al novio y a la novia el mérito de vivir con amor y hermandad, paz y amistad. Concédeles el mérito de alegrarse el uno con el otro. Concédeles el mérito de un buen sustento. Concédeles el mérito de tener hijos e hijas sanos y íntegros.",
+        "Te ruego, oh Eterno: concédenos el mérito de alegrar el corazón de los novios, y que se cumpla en nosotros: \"Todo aquel que alegra a los novios es como si hubiera ofrecido una ofrenda de Todá (agradecimiento), y como si hubiera reconstruido una de las ruinas de Jerusalén\". Y que se cumpla sobre ellos y sobre todo Israel esta alegría, y que crezca y se multiplique sin límite, hasta que merezcamos la Redención Final.",
+        "Amén, ken iehí ratsón (así sea Su voluntad)."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "Sem revisor de espanhol (pendência aberta).",
+        "Texto de d4a3f3ac-attachment.txt (\"Plegaria del público por los novios\"); \"D'os\" trocado por \"Dios\" no chat do kit; correções \"vida\"→\"vid\", \"Tu\"→\"Tú\", \"alegria\"→\"alegría\"."
+      ],
+      "fonteDoTexto": "Rezos_Para_La_Boda_-_Final.docx (Vivian & Max), com quebras de linha juntadas; rezas_espanhol_vivian_max.json MD5 093ee7762dd7ddf431077e4d33198a27",
+      "tradutor": "não registrado",
+      "licenca": "tradução da Tally ou autorizada por ela (Plano 360º, Decisões já tomadas)",
+      "sha256": "ce0cf552e634ab27783a24d2db53d6aa7b2039196fb00cb2789a380a908b7283"
+    }
+  ]
+}

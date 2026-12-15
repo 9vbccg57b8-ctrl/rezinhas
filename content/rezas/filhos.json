@@ -1,0 +1,78 @@
+{
+  "id": "filhos",
+  "nome": {
+    "pt": "Prece dos pais pelos filhos",
+    "es": "Plegaria Para Los Hijos"
+  },
+  "eventos": [
+    "casamento"
+  ],
+  "ordemSugerida": 5,
+  "origem": null,
+  "observacoes": [],
+  "versoes": [
+    {
+      "idioma": "he",
+      "costume": "geral",
+      "titulo": "תפילת אבות על בנים",
+      "paragrafos": [
+        "רִבּוֹנוֹ שֶׁל עוֹלָם, זַכֵּנוּ שֶׁיִּהְיוּ בָּנֵינוּ מְאִירִים בַּתּוֹרָה, וְיִהְיוּ בְּרִיאִים בְּגוּפָם וְשִׂכְלָם, בַּעֲלֵי מִדּוֹת טוֹבוֹת, עוֹסְקִים בַּתּוֹרָה לִשְׁמָהּ. וְתֵן לָהֶם חַיִּים אֲרֻכִּים וְטוֹבִים, וְיִהְיוּ מְמֻלָּאִים בַּתּוֹרָה וּבְחָכְמָה וּבְיִרְאַת שָׁמַיִם, וְיִהְיוּ אֲהוּבִים לְמַעְלָה וְנֶחְמָדִים לְמַטָּה. וְתַצִילֵם מֵעַיִן הָרַע וּמִיֵּצֶר הָרַע וּמִכָּל מִינֵי פֻּרְעָנוּיוֹת, וְיִהְיוּ לָהֶם חוּשִׁים בְּרִיאִים לַעֲבוֹדָתְךָ. וְזַכֵּנוּ בְּרַחֲמֶיךָ הָרַבִּים, (וְאֶת אִשְׁתִּי/ וְאֶת בַּעֲלִי), שֶׁתְּמַלֵּא מִסְפַּר יָמֵינוּ בַּאֲרִיכוּת יָמִים וְשָׁנִים בַּטּוֹב וּבַנְּעִימִים, וְאַהֲבָה וְשָׁלוֹם, וְנִזְכֶּה לְגַדֵּל כָּל אֶחָד מִבָּנַי וְכָל אַחַת מִבְּנוֹתַי לְתוֹרָה, וּלְחֻפָּה וּלְמַעֲשִׂים טוֹבִים.",
+        "וְתַזְמִין לְכָל אֶחָד מִבָּנַי אֶת בַּת זִיוּוּגוֹ וּלְכָל אַחַת מִבְּנוֹתַי אֶת בֶּן זִיוּוּגָהּ, וְלֹא יֻדְּחוּ לִפְנֵי אֲחֵרִים חַס וְשָׁלוֹם. וּבָרֵךְ מַעֲשֵׂה יָדֵינוּ לִתֵּן לָהֶם מֹהַר וּמַתָּן בְּעַיִן יָפָה, וְנוּכַל לְקַיֵּם מַה שֶּׁאָנוּ מַבְטִיחִים לִתֵּן לָהֶם בְּלִי נֶדֶר, וּלְהַשִׂיאָם עִם זִיוּוּגָם בִּימֵי הַנְּעוּרִים בְּנַחַת וּבְרֶוַח וּבְשִׂמְחָה, וּמֵהֶם יֵצְאוּ פֵּרוֹת טוֹבִים וּבָנִים צַדִּיקִים זוֹכִים וּמְזַכִּים לְכָל יִשְׂרָאֵל.",
+        "וְלֹא יִתְחַלֵּל שִׁמְךָ הַגָּדוֹל עַל יָדֵינוּ, וְלֹא עַל יְדֵי זַרְעֵנוּ חַס וְשָׁלוֹם. וּמַלֵּא כָּל מִשְׁאֲלוֹת לִבֵּנוּ לְטוֹבָה בִּבְרִיאוּת בְּהַצְלָחָה וְכָל טוּב, וְיִתְגַּדֵּל כְּבוֹד שִׁמְךָ הַגָּדוֹל וְכָבוֹד תּוֹרָתְךָ עַל יָדֵינוּ, וְעַל יְדֵי זַרְעֵנוּ וְזֶרַע זַרְעֵנוּ, אָמֵן כֵּן יְהִי רָצוֹן. יִהְיוּ לְרָצוֹן אִמְרֵי פִי וְהֶגְיוֹן לִבִּי לְפָנֶיךָ, ה’ צוּרִי וְגוֹאֲלִי."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "No chat do kit foram juntadas palavras partidas, a partícula \"et\" com hífen e a abreviação do nome divino ficaram sem espaço depois, dois sinais reposicionados como impressos e parênteses na ordem lógica, a pedido da Tally. Livro de origem não encontrado."
+      ],
+      "fonteDoTexto": "PDF da Tally (sanfona_rezas_taly_final_1.pdf e _2.pdf), extraído no chat do kit; rezas_hebraico.json MD5 d7d59c30cd20803e4200cc30153b769a",
+      "tradutor": null,
+      "licenca": "texto litúrgico; arquivo fornecido pela Tally",
+      "sha256": "3c0c82686c0fe35bd9998b27a38dddb04ff8a580acd1d0e1968646f116c8108a"
+    },
+    {
+      "idioma": "pt",
+      "costume": "geral",
+      "titulo": "Prece dos pais pelos filhos",
+      "paragrafos": [
+        "Senhor do Universo, dá-nos o mérito de ter filhos iluminados pela Torá, que sejam saudáveis física e mentalmente, dotados de bons modos e virtudes, dedicados à Torá por amor a ela. Dá-lhes longa vida e bem estar; que sejam plenos de Torá, sabedoria e temor aos Céus; que sejam amados em Cima e agraciados embaixo. Salva-os do mau-olhado, do mau instinto e de todo o tipo de punições e que tenham sentidos sãos para servir-Te. Dá-nos o mérito, com Tua grande misericórdia, de termos longa vida, aliada de bondade e satisfação, amor e paz, e de criar cada um de nossos filhos e filhas no caminho da Torá, rumo ao matrimônio e às boas ações.",
+        "Apresenta-lhes seus futuros cônjuges facilmente e que não sejam separados por outros, chas veshalom. Abençoa nosso trabalho para dar-lhes comodidade e bens em abundância e que possamos cumprir tudo o que venhamos a prometer lhes dar, beli nêder, e poder casá-los com seus cônjuges na juventude, com tranquilidade, fartura e alegria. Que nossos filhos e filhas gerem filhos bons, Tsadikim, dignos de méritos e que tragam méritos a todo o povo de Israel. Que nossos filhos e filhas vivam e se mantenham a Teu serviço, fiéis à Tua Torá e tementes a Ti, com longa vida e bons anos e que sua descendência se multiplique até o fim das gerações. Que não se profane o Teu grande nome por meio de nós mesmos nem de nossa descendência, chas veshalom. Atende todos os nossos pedidos para o bem, com saúde, êxito e tudo de bom, e que tenhamos o mérito de engrandecer a honra de Teu grande nome e a honra da Tua Torá, nós, nossa descendência e sua semente, para sempre. Amen ken yehi ratson. Que os ditos de minha boca e os pensamentos de meu coração sejam aceitos perante Ti, Eterno D’us, meu Protetor e Salvador."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "Erros do original mantidos (ex.: \"conhcer\", \"coroados , aprovados\")."
+      ],
+      "fonteDoTexto": "PDF da Tally (sanfona_rezas_taly_final), extraído com pdftotext; rezas_portugues.json MD5 1a0209ce30a5362c03cd87884605f3a3",
+      "tradutor": "não registrado",
+      "licenca": "tradução da Tally ou autorizada por ela (Plano 360º, Decisões já tomadas)",
+      "sha256": "4c29124f1f7994c91ab17711fd05bbe9e4e656a5509236ce6829855e68cf7db0"
+    },
+    {
+      "idioma": "es",
+      "costume": "geral",
+      "titulo": "Plegaria Para Los Hijos",
+      "paragrafos": [
+        "Señor del Universo, concédenos el mérito de tener hijos iluminados por la Torá, que sean sanos física y mentalmente, dotados de buenos modales y virtudes, y dedicados a la Torá por amor a ella. Concédeles larga vida y bienestar; que estén plenos de Torá, sabiduría y temor al Cielo; que sean amados en lo Alto y apreciados aquí abajo. Protégelos del mal de ojo, de la mala inclinación y de todo tipo de castigos; que posean facultades sanas para servirte. Concédenos, por Tu gran misericordia, el mérito de disfrutar de una larga vida, acompañada de bondad, satisfacción, amor y paz, y de criar a cada uno de nuestros hijos e hijas en el camino de la Torá, preparándolos para el matrimonio y las buenas acciones.",
+        "Prepara para cada uno de nuestros hijos su pareja, y para cada una de nuestras hijas su pareja, y que no sean apartados por otros, jas veshalom. Bendice la obra de nuestras manos para que podamos darles dote y regalos con generosidad, cumplir lo que prometamos darles, sin voto, y casarlos con su pareja en los días de su juventud, con tranquilidad, holgura y alegría. Que de ellos salgan buenos frutos e hijos tzadikim, que tengan mérito y hagan merecer a todo el pueblo de Israel.",
+        "Que Tu gran Nombre no sea profanado por medio de nosotros ni de nuestra descendencia, jas veshalom. Cumple para bien todos los deseos de nuestro corazón, con salud, éxito y todo lo bueno, y que se engrandezca la honra de Tu gran Nombre y la honra de Tu Torá por medio de nosotros, de nuestros descendientes y de los descendientes de ellos. Amén, así sea Tu voluntad. Que sean gratas las palabras de mi boca y la meditación de mi corazón delante de Ti, Eterno, mi Roca y mi Redentor."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "Sem revisor de espanhol (pendência aberta).",
+        "O 2º e o 3º parágrafos foram traduzidos do hebraico por IA no chat do kit: precisam de revisão."
+      ],
+      "fonteDoTexto": "Rezos_Para_La_Boda_-_Final.docx (Vivian & Max), com quebras de linha juntadas; rezas_espanhol_vivian_max.json MD5 093ee7762dd7ddf431077e4d33198a27",
+      "tradutor": "não registrado",
+      "licenca": "tradução da Tally ou autorizada por ela (Plano 360º, Decisões já tomadas)",
+      "sha256": "205a488b586507c40717f6f8d44459845c1c4d28eafb9272668e4807bae64ac5"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "id": "segula",
+  "nome": {
+    "pt": "SEGULÁ PARA O ÊXITO",
+    "es": "Segulá Para El Éxito"
+  },
+  "eventos": [
+    "casamento"
+  ],
+  "ordemSugerida": 3,
+  "origem": null,
+  "observacoes": [],
+  "versoes": [
+    {
+      "idioma": "he",
+      "costume": "geral",
+      "titulo": "סגולה להצלחה",
+      "paragrafos": [
+        "יוֹמָם יְצַוֶּה ה’ חַסְדּוֹ, וּבַלַּיְלָה שִירֹה עִמִּי, תְּפִלָּה לְאֵל חַיָּי: וַאֲנִי תְפִלָּתִי לְךָ ה’, עֵת רָצוֹן אֱלֹהִים בְּרָב-חַסְדֶּךָ עֲנֵנִי בֶּאֱמֶת יִשְׁעֶךָ: דָּרַשְׁתִּי אֶת-ה’ וְעָנָנִי וּמִכָּל-מְגוּרוֹתַי הִצִּילָנִי: הַטֵּה אֵלַי אָזְנְךָ מְהֵרָה הַצִּילֵנִי הֱיֵה לִי לְצוּר־מָעוֹז לְבֵית מְצוּדוֹת לְהוֹשִׁיעֵנִי: אֱלֹהִים לְהַצִּילֵנִי ה’ לְעֶזְרָתִי חוּשָׁה׃ וְאַתָּה ה’ אֲדֹנָי עֲשֵׂה אִתִּי לְמַעַן שְׁמֶךָ כִּי טוֹב חַסְדְּךָ הַצִּילֵנִי: אַתָּה הָאֵל עֹשֵׂה פֶלֶא הוֹדַעְתָּ בָעַמִּים עֻזֶּךָ: וַיּוֹשִׁיעֵם לְמַעַן שְׁמוֹ לְהוֹדִיעַ אֶת גְּבוּרָתוֹ: הִנֵּה אֵל יְשׁוּעָתִי אֶבְטַח וְלא אֶפְחָד: כִּי עָזִּי וְזִמְרָת יָהּ ה’. וַיְהִי לִי לִישׁוּעָה: אֱלֹהִים, אַל-תִּרְחַק מִמֶּנִּי, אֱלֹהַי, לְעֶזְרָתִי חוּשָׁה:"
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "No chat do kit foram juntadas palavras partidas, a partícula \"et\" com hífen e a abreviação do nome divino ficaram sem espaço depois, dois sinais reposicionados como impressos e parênteses na ordem lógica, a pedido da Tally. Livro de origem não encontrado."
+      ],
+      "fonteDoTexto": "PDF da Tally (sanfona_rezas_taly_final_1.pdf e _2.pdf), extraído no chat do kit; rezas_hebraico.json MD5 d7d59c30cd20803e4200cc30153b769a",
+      "tradutor": null,
+      "licenca": "texto litúrgico; arquivo fornecido pela Tally",
+      "sha256": "f8f29592b48d0a2210db801c364b732aef41374780856cbb9eb8b8a051cc96d6"
+    },
+    {
+      "idioma": "pt",
+      "costume": "geral",
+      "titulo": "SEGULÁ PARA O ÊXITO",
+      "paragrafos": [
+        "Durante o dia, o Eterno decreta a Sua bondade, e à noite, a Sua canção está comigo. Uma prece ao D’us da minha vida. Que a minha prece a Ti, Eterno, seja em um momento de graça; D’us, com a Tua grande bondade, responde-me com a Tua verdadeira salvação. Eu procurei o Eterno e Ele respondeu-me e, de todos os meus medos, me salvou. Aproxima o Teu ouvido para perto de mim; resgata-me rapidamente; que sejas para mim uma fonte de força, um refúgio para a minha salvação. Apressa-Te, D’us, para me salvar, Eterno, para me ajudar. E Tu, D’us, meu Senhor, atua para mim pelo Teu nome; pela Tua boa benevolência, salva-me. Tu és o D’us que faz maravilhas; Tu mostraste aos povos a Tua força. Ele os salvou pelo Seu Nome, para fazer conhcer o Seu poder. Eis que D’us é a minha salvação; e eu confiarei e não terei medo, pois a minha força e a minha canção são D’us, o Eterno, e Ele foi a minha salvação. D’us não Te afastes de mim; meu D’us, apressa-Te para ajudar-me."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "Erros do original mantidos (ex.: \"conhcer\", \"coroados , aprovados\")."
+      ],
+      "fonteDoTexto": "PDF da Tally (sanfona_rezas_taly_final), extraído com pdftotext; rezas_portugues.json MD5 1a0209ce30a5362c03cd87884605f3a3",
+      "tradutor": "não registrado",
+      "licenca": "tradução da Tally ou autorizada por ela (Plano 360º, Decisões já tomadas)",
+      "sha256": "be37c8fda9ef92d03582a0ad11d10dfbe7d14a76aa27a2ea4da3ae2d1a10e313"
+    },
+    {
+      "idioma": "es",
+      "costume": "geral",
+      "titulo": "Segulá Para El Éxito",
+      "paragrafos": [
+        "Durante el día, el Eterno decreta Su bondad, y por la noche, Su cántico está conmigo. Una oración al Dios de mi vida. Que mi oración a Ti, Eterno, sea en un momento de gracia; Dios, con Tu gran bondad, respóndeme con Tu verdadera salvación. Busqué al Eterno, Él me respondió y me salvó de todos mis temores. Acerca Tu oído a mí; rescátame prontamente; sé para mí una fuente de fortaleza, un refugio para mi salvación. ¡Apresúrate, Dios, a salvarme; Eterno, a ayudarme! Y Tú, Dios, mi Señor, actúa por amor a Tu nombre; sálvame por Tu gran benevolencia. Tú eres el Dios que hace maravillas; Tú has mostrado Tu fuerza a los pueblos. Él los salvó por causa de Su Nombre, para dar a conocer Su poder. He aquí, Dios es mi salvación; confiaré y no temeré, pues mi fortaleza y mi cántico son Dios, el Eterno, y Él ha sido mi salvación. Dios, no te alejes de mí; Dios mío, apresúrate a ayudarme."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "Sem revisor de espanhol (pendência aberta).",
+        "Título corrigido no chat do kit: \"Segula Para El Exito\"→\"Segulá Para El Éxito\"."
+      ],
+      "fonteDoTexto": "Rezos_Para_La_Boda_-_Final.docx (Vivian & Max), com quebras de linha juntadas; rezas_espanhol_vivian_max.json MD5 093ee7762dd7ddf431077e4d33198a27",
+      "tradutor": "não registrado",
+      "licenca": "tradução da Tally ou autorizada por ela (Plano 360º, Decisões já tomadas)",
+      "sha256": "6ef860592a8bcef36c9778d06af0d0d6e2ec01b2768bcc859ff133efa00e2dc6"
+    }
+  ]
+}

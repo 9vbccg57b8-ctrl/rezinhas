@@ -1,0 +1,77 @@
+{
+  "id": "sustento",
+  "nome": {
+    "pt": "PRECE PELO SUSTENTO",
+    "es": "Plegaria Para El Sustento"
+  },
+  "eventos": [
+    "casamento"
+  ],
+  "ordemSugerida": 4,
+  "origem": null,
+  "observacoes": [],
+  "versoes": [
+    {
+      "idioma": "he",
+      "costume": "geral",
+      "titulo": "תפילה על הפרנסה",
+      "paragrafos": [
+        "יְהִי רָצוֹן מִלְּפָנֶיךָ ה’ אֱלוֹהֵינוּ וֶאֱלֹהֵי אֲבוֹתֵינוּ, שֶׁיִּהְיוּ מְזוֹנוֹתַי וּפַרְנָסָתִי וּמְזוֹנוֹת וּפַרְנָסָת בְּנֵי בֵּיתִי עִם מְזוֹנוֹת וּפַרְנָסָת כָּל עַמְּךָ בֵּית יִשְׂרָאֵל, מוּכְתָּרִים וּמְאוּמָּתִים וּמֻצְדָּקִים בְּיָדְךָ, וְאַל תַּצְרִיכֵנִי לִידֵי מַתְּנַת בָּשָׂר וָדָם וְלֹא לִידֵי הַלְוָאָתָם, כִּי אִם לְיָדְךָ הַמְּלֵאָה הַפְּתוּחָה, הַקְּדֹשָּׁה וְהָרְחָבָה, וּתְהֵא מְלַאכְתִּי וְכָל עֲסָקַי לִבְרָכָה וְלֹא לַעֲנִיּוֹת, לְחָיַיִם וְלֹא לַמָּוֶת, וּתְזַכֵּנִי שֶׁלֹּא יִתְחַלֵּל שֵׁם שָׁמַּיִם עַל יָדִי, וְאֶהְיֶה מִן הַמּוֹעִילִים וְהַמַּשְׁפִּיעִים טוֹב לְכָל אָדָם תָּמִיד, וּתְמַלֵּא יָדִי מִבִּרְכוֹתֶיךָ וְשָׂבְעֵנוּ מִטוּבֶךָ, כְּמוֹ שֶׁעָשִׂיתָ לְיוֹצְאֵי מִצְרַיִם, כִּי אַתָּה ה’ בֵּרַכְתָּ וּמְבָרֵךְ לְעוֹלָם. עֵינֵי כָּל אֵלֶיךָ יִשְׁבְּרוּ, וְאַתָּה נוֹתֵן לָהֶם אֶת אָכְלָם בְּעִתּוֹ, פּוֹתֵחַ אֶת יָדְךָ, וּמַשְׁבִּיעַ לְכָל חַי רָצוֹן. הַשְׁלֵךְ עַל ה’ יְהָבְךָ וְהוּא יְכַלְכְּלֶךָ, לֹא יִתֵּן לְעוֹלָם מוֹט לְצַדִּיק. וְאַתֶּן נְשָׁמוֹת הַקְּדוֹשׁוֹת וְהַטְּהוֹרוֹת, הַעְתִּירוּ אֶל ה’ בָּעֲדִי וּבִגְלָלִי, יָרִים קַרְנִי וְיַגְבִּיהַּ מַזָּלִי, לְמַעַן אוּכַל לְעַבְדּוֹ בְּלֵבָב שָׁלֵם כָּל יְמֵי עוֹלָם, אָמֵן:"
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "No chat do kit foram juntadas palavras partidas, a partícula \"et\" com hífen e a abreviação do nome divino ficaram sem espaço depois, dois sinais reposicionados como impressos e parênteses na ordem lógica, a pedido da Tally. Livro de origem não encontrado."
+      ],
+      "fonteDoTexto": "PDF da Tally (sanfona_rezas_taly_final_1.pdf e _2.pdf), extraído no chat do kit; rezas_hebraico.json MD5 d7d59c30cd20803e4200cc30153b769a",
+      "tradutor": null,
+      "licenca": "texto litúrgico; arquivo fornecido pela Tally",
+      "sha256": "85a64d847676e40cd3404838b9cbe4d7946e008d8161285e1e2d279bb4a4bf08"
+    },
+    {
+      "idioma": "pt",
+      "costume": "geral",
+      "titulo": "PRECE PELO SUSTENTO",
+      "paragrafos": [
+        "Seja a vontade perante Ti, ó Eterno, nosso D´us e D´us de nossos pais, que minhas provisões e o meu sustento, assim como as provisões e o sustento da minha família e de todo o povo de Israel, coroados , aprovados e ratificados pelas Tuas mãos , e que eu não precise de presentes ou de empréstimos de outros seres humanos, mas tão somente da Tua mão, cheia e aberta, sagrada e ampla, e que as minhas atividades profissionais e todos meus negócios sejam abençoadas e não conduzam à pobreza, mas à vida e não à morte. E que de forma alguma o Teu nome não seja profanado por minha causa, e que conte entre aqueles úteis e que trazem benefícios às demais pessoas sempre; enche as minhas mãos com as Tuas bênçãos e sacia-me com a Tua benemerência, assim como fizeste aos que saíram do Egito, porque Tu, Eterno, bendisseste e bendizes para sempre. Os olhos de todos esperam por Ti e Tu lhes dás alimento a tempo. Abre a Tua mão e farta a todo o vivente com a Tua mercê. Lança a D´us teu fardo e Ele te sustentará; D´us não deixará os justos caírem. E vós, almas sagradas e puras, solicitem a Deus por mim e para mim, eleva minha pujança e alça minha fortuna, para que eu possa servi-Lo com coração íntegro todos os dias para sempre, Amém."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "Erros do original mantidos (ex.: \"conhcer\", \"coroados , aprovados\")."
+      ],
+      "fonteDoTexto": "PDF da Tally (sanfona_rezas_taly_final), extraído com pdftotext; rezas_portugues.json MD5 1a0209ce30a5362c03cd87884605f3a3",
+      "tradutor": "não registrado",
+      "licenca": "tradução da Tally ou autorizada por ela (Plano 360º, Decisões já tomadas)",
+      "sha256": "a8a2023427adc551d8898630175f319493e5050e0f12074d7fae1230611fa513"
+    },
+    {
+      "idioma": "es",
+      "costume": "geral",
+      "titulo": "Plegaria Para El Sustento",
+      "paragrafos": [
+        "Sea Tu voluntad, Dios nuestro y Dios de nuestros Padres, que sean bendecidos el sustento y la manutención tanto míos como los de mi familia, de manera justa, recta y honorable junto con todos los miembros del Pueblo de Israel, no me hagas necesitar ayuda de los demás seres humanos ni de obsequios, sino solo de Tu mano Abundante, Generosa, Santa y Extendida. Sean mi trabajo y ocupación para bendición y no para pobreza, para vida y no para muerte, y ayúdame a no causar con mis actos la profanación de Tu Nombre Divino, siendo yo de los seres que emanan el bien para todo ser humano, y llenes mis manos de Tu Bendición y Bondad, como lo hiciste con Nuestros Padres en la Salida de Egipto, ya que Tú eres quien bendijo y bendice al mundo. \"Los ojos de todo ser están dirigidos hacia Ti, y Tú les brindas su alimento en el momento preciso. Abres Tus manos y les otorgas a todo ser su deseo\".",
+        "\"Arroja sobre el Todopoderoso tu preocupación y Él solucionará todos tus problemas y Él te dará tu sustento con Berajá.",
+        "No dejará nunca caer al Tzadik\".",
+        "Y ustedes, almas santas y puras, intercedan ante el Eterno por mí y en mi favor, para que eleve mi fuerza y engrandezca mi suerte, a fin de que pueda servirle con corazón íntegro todos los días del mundo. Amén."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "Sem revisor de espanhol (pendência aberta).",
+        "O último parágrafo (\"Y ustedes, almas santas y puras...\") foi traduzido do hebraico por IA no chat do kit: precisa de revisão.",
+        "Correções ortográficas feitas no chat do kit (ver relatório B4)."
+      ],
+      "fonteDoTexto": "Rezos_Para_La_Boda_-_Final.docx (Vivian & Max), com quebras de linha juntadas; rezas_espanhol_vivian_max.json MD5 093ee7762dd7ddf431077e4d33198a27",
+      "tradutor": "não registrado",
+      "licenca": "tradução da Tally ou autorizada por ela (Plano 360º, Decisões já tomadas)",
+      "sha256": "72a02a72f5ee8610a27d80644234e243c52ff0bb1dcc88bfd78d5ca02a86ecd1"
+    }
+  ]
+}

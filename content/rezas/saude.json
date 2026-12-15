@@ -1,0 +1,73 @@
+{
+  "id": "saude",
+  "nome": {
+    "pt": "PRECE PELA SAÚDE",
+    "es": "Plegaria Para La Salud"
+  },
+  "eventos": [
+    "casamento"
+  ],
+  "ordemSugerida": 2,
+  "origem": null,
+  "observacoes": [],
+  "versoes": [
+    {
+      "idioma": "he",
+      "costume": "geral",
+      "titulo": "תְּפִלָּה לִבְרִיאוּת",
+      "paragrafos": [
+        "רִבּוֹנוֹ שֶׁל עוֹלָם, בְּרַחֲמֶיךָ תֵּן בָּנוּ כֹּחַ וּבְרִיאוּת וִיכֹלֶת מַסְפִּיק. וְחָזָק וְאֹמֶץ בַּאֲבָרֵינוּ וְגִידֵינוּ וְגוּפֵנוּ לַעֲמֹד עַל הַמִּשְׁמָר. וְלֹא יֶאֱרַע לָנוּ שׁוּם מֵחוּשׁ וְשׁוּם כְּאֵב וְנִהְיֶה שְׂמֵחִים וְטוֹבִים וּבְרִיאִים לַעֲבוֹדָתְךָ, וְתַצִּילֵנוּ מִכָּל רַע וְתַאֲרִיךְ יָמֵינוּ בְּטוֹב וּשְׁנוֹתֵינוּ בַּנְּעִימִים וּמָלֵא שְׁנוֹתֵינוּ, אֹרֶךְ יָמִים וּשְׁנוֹת חַיִּים תּוֹסִיף לָנוּ לַעֲבוֹדָתְךָ. וּבְצֵל כְּנָפֶיךָ תַּסְתִּירֵנוּ. וְתַצִּילֵנוּ לָנוּ וּלְכָל בְּנֵי בֵּיתֵנוּ מִכָּל גְּזֵרוֹת קָשׁוֹת וְרָעוֹת וְנִהְיֶה שְׁקֵטִים וְשַׁאֲנַנִּים, דְּשֵׁנִים וְרַעֲנַנִּים לַעֲבוֹדָתְךָ וּלְיִרְאָתְךָ."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "Digitado a partir de foto: precisa da revisão da Tally (pendência aberta)."
+      ],
+      "fonteDoTexto": "digitado a partir de fotos dos cartões enviadas pela Tally (chat do kit); rezas_hebraico.json MD5 d7d59c30cd20803e4200cc30153b769a",
+      "tradutor": null,
+      "licenca": "texto litúrgico; cartões fornecidos pela Tally",
+      "sha256": "37d46fc028c2659c8b9a2e7edb08b3ea8bfe3339cba827d4b4ea45fa61c05551"
+    },
+    {
+      "idioma": "pt",
+      "costume": "geral",
+      "titulo": "PRECE PELA SAÚDE",
+      "paragrafos": [
+        "Soberano do universo, com Tua misericórdia, concedenos força e saúde, capacidade suficiente, força e audácia em todos os membros e músculos do corpo para manter-se de vigília e não nos aconteça nenhuma dor ou doença. E que sejamos alegres e prósperos, saudáveis para Te servir. Salvanos de todo mal, encomprida nossos dias com bem e nossos anos com agrados. Completa nossos anos e acrescentanos longos dias e anos de vida, para podermos Te servir. Protege-nos sob a sombra de Tuas asas e salva a nós e a todos os integrantes de nossa casa dos decretos malignos e difíceis, para que sejamos tranquilos e sossegados, férteis e renovados para Te servir e temer."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "Digitado a partir de foto."
+      ],
+      "fonteDoTexto": "digitado a partir de fotos dos cartões, mantendo a grafia do cartão; rezas_portugues.json MD5 1a0209ce30a5362c03cd87884605f3a3",
+      "tradutor": "não registrado",
+      "licenca": "tradução da Tally ou autorizada por ela (Plano 360º, Decisões já tomadas)",
+      "sha256": "d30ba1ba35bf9ef39a7f951a11146c7037e606c8545b2ed545c46c9e9ec7e39f"
+    },
+    {
+      "idioma": "es",
+      "costume": "geral",
+      "titulo": "Plegaria Para La Salud",
+      "paragrafos": [
+        "Amo del universo, por tu misericordia otórganos vigor, salud y capacidades suficientes, así como fuerza y ánimo en los órganos y articulaciones de nuestro cuerpo para que nos mantengamos firmes en toda situación. Que no nos ocurra ninguna debilidad o dolor, que estemos alegres, en buen estado y saludables para dedicarnos a tu servicio.",
+        "Sálvanos de todo mal, y prolonga nuestros días con cosas buenas y nuestros años con cosas agradables. Llena nuestros años y auméntanos largueza de días y años de vida para que te sirvamos y cobíjanos bajo la sombra de tus alas. Sálvanos a nosotros y a los miembros de nuestra casa de cualquier decreto duro o malo, y haz que tengamos la tranquilidad y apacibilidad, que estemos frescos y saturados de lo bueno para poder dedicarnos al servicio y al temor a ti."
+      ],
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "como está no original",
+      "avisos": [
+        "Sem revisor de espanhol (pendência aberta)."
+      ],
+      "fonteDoTexto": "Rezos_Para_La_Boda_-_Final.docx (Vivian & Max), com quebras de linha juntadas; rezas_espanhol_vivian_max.json MD5 093ee7762dd7ddf431077e4d33198a27",
+      "tradutor": "não registrado",
+      "licenca": "tradução da Tally ou autorizada por ela (Plano 360º, Decisões já tomadas)",
+      "sha256": "a56f6ba99d3854ccdf5e0c9a682633939dfe670d719fa5b21943e01a0abb750b"
+    }
+  ]
+}

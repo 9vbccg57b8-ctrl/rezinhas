@@ -1,0 +1,13 @@
+{
+  "name": "rezinhas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "content:import": "node scripts/import-kit.mjs",
+    "content:validate": "node scripts/validate-content.mjs",
+    "test": "node scripts/validate-content.mjs && node --test"
+  },
+  "devDependencies": {
+    "zod": "^3.23.8"
+  }
+}

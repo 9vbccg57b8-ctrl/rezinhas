@@ -1,0 +1,20 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  conteudo-e-motor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - name: Spike S2 (verificações + mutações)
+        working-directory: spike
+        run: |
+          npm ci
+          mkdir -p out
+          node pdflib/verify-run.mjs out/sanfona_s2.pdf "David Libre"
