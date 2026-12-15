@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { PDFDocument, PDFName, PDFArray, decodePDFRawStream } from 'pdf-lib';
+import { geraPdf, verifica, mensagemGrafica, folhasNecessarias, FORMATOS, TEMAS, dataHebraica, type Resultado } from '../src/index.ts';
+import { recursos, projetoKit, KIT } from './recursos.ts';
+
+const rec = recursos();
+const OUT = new URL('../../../out/', import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
+const falhas = (vs: Awaited<ReturnType<typeof verifica>>) => vs.filter(v => !v.ok);
+
+for (const fmt of FORMATOS) for (const t of TEMAS) {
+  test(`kit Nissim & Liat, formato ${fmt.id}, tema ${t.id}: passa nas 6 verificações`, async () => {
+    const r = await geraPdf(projetoKit({ formato: fmt.id, tema: t.id }), rec);
+    writeFileSync(`${OUT}kit_${fmt.id}_${t.id}.pdf`, r.bytes);
+    const vs = await verifica(r, rec, t.id);
+    assert.deepEqual(falhas(vs), []);
+    assert.equal(r.imp.N, 7);
+  });
+}
+
+test('montagem B, só hebraico, 1 reza, QR code e data hebraica', async () => {
+  for (const p of [
+    projetoKit({ montagem: 'B', idiomas: ['he', 'pt'] }),
+    projetoKit({ idiomas: ['he'], rezas: ['noivos', 'saude', 'segula'] }),
+    projetoKit({ idiomas: ['es', 'he'], rezas: ['filhos'], formato: 'grande' }),
+    projetoKit({ qr: { url: 'https://rezinhas.example/p/abc123', legenda: 'Leia no celular' }, capa: { ...projetoKit().capa, dataHebraica: dataHebraica('2026-12-03') } }),
+  ]) {
+    const r = await geraPdf(p, rec);
+    const vs = await verifica(r, rec, p.tema);
+    assert.deepEqual(falhas(vs), [], JSON.stringify(p.idiomas) + p.montagem);
+  }
+});
+
+test('a data hebraica do kit Vivian & Max bate (04/04/2027 = 26 Adar II 5787)', () => {
+  assert.equal(dataHebraica('2027-04-04'), '26 Adar II 5787');
+});
+
+// --- testes de mutação: cada um tem de ser bloqueado ---
+async function muta(r: Resultado, pagina: number, fn: (t: string) => string): Promise<Uint8Array> {
+  const doc = await PDFDocument.load(r.bytes);
+  const page = doc.getPages()[pagina];
+  const c = page.node.get(PDFName.of('Contents'))!;
+  const arr = doc.context.lookup(c);
+  const refs = arr instanceof PDFArray ? arr.asArray() : [c];
+  for (const ref of refs) {
+    const s: any = doc.context.lookup(ref);
+    const txt = new TextDecoder('latin1').decode(decodePDFRawStream(s).decode());
+    const novo = fn(txt);
+    if (novo === txt) continue;
+    doc.context.assign(ref as any, doc.context.flateStream(Uint8Array.from(novo, ch => ch.charCodeAt(0))));
+    return doc.save();
+  }
+  throw new Error('mutação sem efeito');
+}
+
+test('mutações são bloqueadas', async () => {
+  const r = await geraPdf(projetoKit(), rec);
+  const he = (await import('../src/texto.ts')).Fonte;
+  const f = new he(rec.fontes.hebraico, 'x').font;
+  const g = (cp: number) => f.nominalGlyph(cp)!.toString(16).padStart(4, '0');
+  const casos: Array<[string, number, (t: string) => string, string]> = [
+    ['letra trocada (beit → kaf)', 1, t => t.replace(`<${g(0x5d1)}> Tj`, `<${g(0x5db)}> Tj`), 'G'],
+    ['sinal apagado', 1, t => { for (const cp of [0x5bc, 0x5b8, 0x5b7]) { const n = t.replace(new RegExp(`[\\d.]+ [\\d.]+ [\\d.]+ [\\d.]+ [\\d.]+ [\\d.]+ Tm\\n<${g(cp)}> Tj\\n`), ''); if (n !== t) return n; } return t; }, 'G'],
+    ['sinal deslocado 0,3 pt', 1, t => t.replace(new RegExp(`(1 0 0 1 )([\\d.]+)( [\\d.]+ Tm\\n<${g(0x5b8)}> Tj)`), (_m, a, x, b) => a + (parseFloat(x) + 0.3).toFixed(3) + b), 'G'],
+    ['caractere trocado só na camada de texto', 1, t => t.replace(/ActualText <FEFF05EA/, 'ActualText <FEFF05D8'), '1'],
+    ['palavra partida', 1, t => { const m = t.match(/ActualText <FEFF((?:05[0-9A-F]{2}){6,})0020>/)!; return t.replace(m[0], `ActualText <FEFF${m[1].slice(0, 8)}0020${m[1].slice(8)}0020>`); }, '3'],
+    ['palavra em português apagada', 0, t => t.replace(/\/Span <<\n\/ActualText <FEFF005100750065>\n>> BDC[\s\S]*?EMC\n/, ''), '1'],
+  ];
+  for (const [nome, pag, fn, esperado] of casos) {
+    const bytes = await muta(r, pag, fn).catch(e => { throw new Error(`${nome}: ${e.message}`); });
+    const vs = await verifica(r, rec, 'classico', bytes);
+    const f = falhas(vs).map(v => v.n);
+    assert.ok(f.length > 0, `não bloqueou: ${nome}`);
+    assert.ok(f.includes(esperado), `${nome}: falhou em ${f.join(',')}, esperava ${esperado}`);
+  }
+});
+
+test('texto do catálogo alterado (hash) é bloqueado', async () => {
+  const rec2 = structuredClone(rec);
+  const v = rec2.catalogo.noivos.versoes.find(v => v.idioma === 'pt')!;
+  v.paragrafos[0] = v.paragrafos[0].replace('Eterno', 'Eterno!');
+  const r = await geraPdf(projetoKit(), rec2);
+  const vs = await verifica(r, rec2, 'classico');
+  assert.ok(falhas(vs).some(v => v.n === '1'));
+});
+
+test('capas por dentro são bloqueadas (verificação 5)', async () => {
+  const r = await geraPdf(projetoKit(), rec);
+  const imp = structuredClone(r.imp);
+  [imp.verso[0], imp.verso[3]] = [imp.verso[3], imp.verso[0]];
+  const vs = await verifica({ ...r, imp }, rec, 'classico');
+  assert.ok(falhas(vs).some(v => v.n === '5'));
+});
+
+test('mensagem para a gráfica: 400 unidades no formato grande = 200 folhas 33 × 66 + sobra', async () => {
+  const r = await geraPdf(projetoKit({ formato: 'grande' }), rec);
+  assert.equal(r.medidas.folha?.id, 'longa');
+  assert.equal(r.medidas.porFolha, 2);
+  const fo = folhasNecessarias(r, { quantidade: 400 })!;
+  assert.equal(fo.base, 200);
+  const msg = mensagemGrafica(r, { quantidade: 400 });
+  assert.match(msg, /200 folhas \+ 10 de sobra = 210 folhas/);
+  assert.match(msg, /49 × 13 cm/);
+  for (const fmt of FORMATOS) {
+    const m = mensagemGrafica(await geraPdf(projetoKit({ formato: fmt.id }), rec), { quantidade: 100 });
+    assert.match(m, /6 dobras/);
+  }
+});

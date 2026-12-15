@@ -1,0 +1,230 @@
+// C3–C5 — Gera o PDF da sanfona para a gráfica: 2 páginas (frente e verso),
+// sangria de 3 mm, marcas de corte nos cantos e marcas de dobra no topo e na
+// base de cada vinco, fora da área final. Roda igual no Node e no navegador.
+import { PDFDocument, type PDFName, type PDFImage } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
+import qrcode from 'qrcode-generator';
+import { Fonte, MM, diagrama, encaixa, ehHebraico, type Bloco } from './texto.ts';
+import { Pincel } from './desenho.ts';
+import { impoe, type Face, type Imposicao, type Montagem } from './imposicao.ts';
+import { formato, medidas, type Formato, type Medidas } from './formatos.ts';
+import { tema as getTema, hex, type Tema, type RGB } from './temas.ts';
+
+export const MARCAS_MM = 9;            // espaço para as marcas fora da sangria
+export const PISO_PT = 6.0;
+export const ALERTA_PT = 6.5;
+const INICIO_PT: Record<string, number> = { he: 9.2, pt: 7.5, es: 7.5, en: 7.5 };
+
+export interface VersaoCatalogo { idioma: string; titulo: string; paragrafos: string[]; sha256: string; status: string }
+export interface RezaCatalogo { id: string; versoes: VersaoCatalogo[] }
+
+export interface Projeto {
+  rezas: string[];
+  idiomas: string[];                // [frente, verso]; 1 ou 2
+  montagem: Montagem;
+  formato: string;
+  tema: string;
+  cores?: { texto?: string; destaque?: string; fundo?: string | null };
+  capa: {
+    evento: string;
+    nomes: string;
+    data: string;
+    dataHebraica?: string;
+    frase?: string;
+    monograma: { tipo: 'iniciais'; texto: string } | { tipo: 'imagem'; png: Uint8Array };
+  };
+  qr?: { url: string; legenda?: string };
+}
+
+export interface Recursos {
+  catalogo: Record<string, RezaCatalogo>;
+  fontes: Record<string, Uint8Array>;   // nome → bytes; precisa de 'hebraico' e das fontes do tema
+}
+
+export interface FaceGerada {
+  lado: 'frente' | 'verso'; pos: number; face: Face;
+  size?: number; cabe?: boolean; alerta?: boolean;
+  esperado?: string;                    // texto do catálogo, para a verificação
+}
+
+export interface Resultado {
+  bytes: Uint8Array;
+  imp: Imposicao;
+  formato: Formato;
+  medidas: Medidas;
+  faces: FaceGerada[];
+  paginaPt: { l: number; a: number };
+  origemPt: { x: number; y: number };   // canto inferior esquerdo da área final
+  avisos: string[];
+  ms: number;
+}
+
+export function versaoDe(cat: Recursos['catalogo'], reza: string, idioma: string): VersaoCatalogo {
+  const r = cat[reza];
+  if (!r) throw new Error(`reza desconhecida: ${reza}`);
+  const v = r.versoes.find(v => v.idioma === idioma);
+  if (!v) throw new Error(`a reza ${reza} não tem versão em ${idioma}`);
+  return v;
+}
+
+export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
+  const t0 = performance.now();
+  const fmt = formato(p.formato);
+  const base = getTema(p.tema);
+  const tm: Tema = {
+    ...base,
+    texto: p.cores?.texto ? hex(p.cores.texto) : base.texto,
+    destaque: p.cores?.destaque ? hex(p.cores.destaque) : base.destaque,
+    fundo: p.cores && 'fundo' in p.cores ? (p.cores.fundo ? hex(p.cores.fundo) : null) : base.fundo,
+  };
+  const imp = impoe({ rezas: p.rezas, idiomas: p.idiomas, montagem: p.montagem });
+  const N = imp.N;
+  const med = medidas(fmt, N);
+  const avisos = [...imp.avisos];
+
+  const F = (nome: string) => { const b = rec.fontes[nome]; if (!b) throw new Error(`fonte ausente: ${nome}`); return b; };
+  const fontes = {
+    he: new Fonte(F(tm.fontes.hebraico), 'Hebraico'),
+    corpo: new Fonte(F(tm.fontes.corpo), 'Corpo'),
+    titulo: new Fonte(F(tm.fontes.titulo), 'Titulo'),
+    capa: new Fonte(F(tm.fontes.capa), 'Capa'),
+  };
+
+  const L = fmt.painelL * MM, A = fmt.painelA * MM, S = fmt.sangria * MM, M = MARCAS_MM * MM;
+  const pagL = N * L + 2 * (S + M), pagA = A + 2 * (S + M);
+  const ox = S + M, oy = S + M;
+
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  doc.setTitle(`Sanfona de rezas: ${p.capa.nomes}`);
+  doc.setCreator('Rezinhas');
+  doc.setProducer('Rezinhas (harfbuzzjs + pdf-lib)');
+  const embutidas = new Map<Fonte, any>();
+  for (const f of Object.values(fontes)) embutidas.set(f, await doc.embedFont(f.bytes, { subset: false }));
+  let img: PDFImage | null = null;
+  if (p.capa.monograma.tipo === 'imagem') img = await doc.embedPng(p.capa.monograma.png);
+
+  const faces: FaceGerada[] = [];
+  const lados: Array<['frente' | 'verso', Face[]]> = [['frente', imp.frente], ['verso', imp.verso]];
+  for (const [lado, lista] of lados) {
+    const page = doc.addPage([pagL, pagA]);
+    page.setTrimBox(ox, oy, N * L, A);
+    page.setBleedBox(ox - S, oy - S, N * L + 2 * S, A + 2 * S);
+    const chaves = new Map<Fonte, PDFName>();
+    for (const [f, e] of embutidas) chaves.set(f, page.node.newFontDictionary(f.nome, e.ref));
+    const pc = new Pincel(page, doc.context, chaves);
+
+    // fundo, estendido até a sangria
+    if (tm.fundo) { pc.cor(tm.fundo); pc.retangulo(ox - S, oy - S, N * L + 2 * S, A + 2 * S, true); }
+
+    lista.forEach((face, pos) => {
+      const x = ox + pos * L;
+      const g: FaceGerada = { lado, pos, face };
+      const mt = fmt.margemTexto * MM;
+      // moldura
+      if (tm.moldura !== 'nenhuma') {
+        pc.cor(tm.destaque);
+        const r = 3 * MM;
+        pc.retangulo(x + r, oy + r, L - 2 * r, A - 2 * r, false, 0.35);
+        if (tm.moldura === 'dupla') pc.retangulo(x + r + 1.6, oy + r + 1.6, L - 2 * r - 3.2, A - 2 * r - 3.2, false, 0.2);
+      }
+      if (face.tipo === 'reza') {
+        const v = versaoDe(rec.catalogo, face.reza, face.idioma);
+        const rtl = face.idioma === 'he';
+        const caixaW = L - 2 * mt;
+        const espOrn = 5 * MM; // espaço do ornamento embaixo
+        const caixaH = A - 2 * mt - espOrn;
+        const corpo = rtl ? fontes.he : fontes.corpo;
+        const tit = rtl ? fontes.he : fontes.titulo;
+        const e = encaixa({
+          titulo: v.titulo, paras: v.paragrafos, fonte: corpo, fonteTitulo: tit,
+          tituloSize: rtl ? 12.5 : 8.8, w: caixaW, rtl, leading: rtl ? 1.4 : 1.24, paraGap: 0.35,
+        }, INICIO_PT[face.idioma] ?? 7.5, PISO_PT, caixaH);
+        g.size = e.size; g.cabe = e.cabe; g.alerta = e.size < ALERTA_PT;
+        g.esperado = [v.titulo, ...v.paragrafos].join(' ');
+        pc.cor(tm.texto);
+        pc.texto(e, x + mt, oy + A - mt, caixaW, rtl);
+        pc.cor(tm.destaque);
+        pc.ornamento(tm.ornamento, x + L / 2, oy + mt + espOrn / 2 - 1, 18 * MM);
+        if (!e.cabe) avisos.push(`A reza ${face.reza} (${face.idioma}) não cabe nem com ${PISO_PT} pt.`);
+      } else if (face.tipo === 'capa-monograma') {
+        pc.cor(tm.destaque);
+        if (img) {
+          const maxW = L * 0.6, maxH = A * 0.45;
+          const esc = Math.min(maxW / img.width, maxH / img.height);
+          page.drawImage(img, { x: x + (L - img.width * esc) / 2, y: oy + (A - img.height * esc) / 2, width: img.width * esc, height: img.height * esc });
+        } else {
+          const ini = p.capa.monograma.texto;
+          const d = linhaUnica(ini, fontes.capa, 40, L - 2 * mt);
+          pc.texto(d, x + mt, oy + A / 2 + d.altura / 2, L - 2 * mt, ehHebraico(ini));
+        }
+        pc.ornamento(tm.ornamento, x + L / 2, oy + A * 0.25, 22 * MM);
+      } else if (face.tipo === 'capa-nomes') {
+        capaNomes(pc, p, fontes.capa, tm, x, oy, L, A, mt, doc, page);
+      } else {
+        pc.cor(tm.destaque);
+        pc.ornamento(tm.ornamento, x + L / 2, oy + A / 2, 26 * MM);
+      }
+      faces.push(g);
+    });
+
+    // marcas de corte (cantos) e de dobra (topo e base de cada vinco), fora da sangria
+    pc.registro();
+    const off = S + 1 * MM, len = M - 2 * MM;
+    for (const [cx, cy, sx, sy] of [[ox, oy, -1, -1], [ox + N * L, oy, 1, -1], [ox, oy + A, -1, 1], [ox + N * L, oy + A, 1, 1]] as const) {
+      pc.linha(cx + sx * off, cy, cx + sx * (off + len), cy);
+      pc.linha(cx, cy + sy * off, cx, cy + sy * (off + len));
+    }
+    for (let j = 1; j < N; j++) {
+      const cx = ox + j * L;
+      pc.linha(cx, oy - off, cx, oy - off - len * 0.7);
+      pc.linha(cx, oy + A + off, cx, oy + A + off + len * 0.7);
+    }
+    pc.salva();
+  }
+  const bytes = await doc.save();
+  return { bytes, imp, formato: fmt, medidas: med, faces, paginaPt: { l: pagL, a: pagA }, origemPt: { x: ox, y: oy }, avisos, ms: Math.round(performance.now() - t0) };
+}
+
+function linhaUnica(t: string, f: Fonte, size: number, w: number): Bloco {
+  // diminui até caber numa linha (nomes longos)
+  let s = size;
+  const rtl = ehHebraico(t);
+  for (; s > 6; s -= 0.5) {
+    const d = diagrama({ titulo: null, paras: [t], fonte: f, fonteTitulo: f, size: s, tituloSize: s, w, rtl, leading: 1.15, paraGap: 0, alinhamento: 'center' });
+    if (d.linhas.length <= Math.max(1, t.split('\n').length)) return d;
+  }
+  return diagrama({ titulo: null, paras: [t], fonte: f, fonteTitulo: f, size: s, tituloSize: s, w, rtl, leading: 1.15, paraGap: 0, alinhamento: 'center' });
+}
+
+function capaNomes(pc: Pincel, p: Projeto, f: Fonte, tm: Tema, x: number, oy: number, L: number, A: number, mt: number, _doc: PDFDocument, _page: any) {
+  const w = L - 2 * mt;
+  const partes: Array<{ t: string; size: number; cor: RGB; gap: number }> = [];
+  if (p.capa.evento) partes.push({ t: p.capa.evento, size: 14, cor: tm.destaque, gap: 3 * MM });
+  partes.push({ t: p.capa.nomes, size: 22, cor: tm.texto, gap: 3 * MM });
+  if (p.capa.data) partes.push({ t: p.capa.data, size: 9.5, cor: tm.texto, gap: 1.5 * MM });
+  if (p.capa.dataHebraica) partes.push({ t: p.capa.dataHebraica, size: 9.5, cor: tm.texto, gap: 1.5 * MM });
+  if (p.capa.frase) partes.push({ t: p.capa.frase, size: 9, cor: tm.destaque, gap: 0 });
+  const blocos = partes.map(pt => ({ ...pt, d: linhaUnica(pt.t, f, pt.size, w) }));
+  const qrMm = p.qr ? 17 : 0;
+  const total = blocos.reduce((a, b) => a + b.d.altura + b.gap, 0);
+  const areaTopo = oy + A - mt, areaBase = oy + mt + (qrMm ? (qrMm + 6) * MM : 0);
+  let y = (areaTopo + areaBase) / 2 + total / 2;
+  for (const b of blocos) {
+    pc.cor(b.cor);
+    pc.texto(b.d, x + mt, y, w, ehHebraico(b.t));
+    y -= b.d.altura + b.gap;
+  }
+  if (p.qr) {
+    const q = qrcode(0, 'M');
+    q.addData(p.qr.url);
+    q.make();
+    const k = q.getModuleCount();
+    const lado = qrMm * MM, cel = lado / k;
+    const qx = x + (L - lado) / 2, qy = oy + mt + 3.5 * MM;
+    pc.cor([1, 1, 1]); pc.retangulo(qx - 2 * cel, qy - 2 * cel, lado + 4 * cel, lado + 4 * cel, true);
+    pc.cor(tm.texto);
+    for (let r = 0; r < k; r++) for (let c = 0; c < k; c++) if (q.isDark(r, c)) pc.retangulo(qx + c * cel, qy + lado - (r + 1) * cel, cel + 0.05, cel + 0.05, true, 0);
+    if (p.qr.legenda) { const d = linhaUnica(p.qr.legenda, f, 6.5, w); pc.texto(d, x + mt, qy - 1 * MM, w, ehHebraico(p.qr.legenda)); }
+  }
+}
