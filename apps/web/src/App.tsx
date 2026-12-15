@@ -232,10 +232,20 @@ function PassoBaixar({ s, muda }: P) {
   const projeto = useMemo(() => paraProjeto(s), [s.rezas, s.idiomas, s.montagem, s.formato, s.tema, s.destaque, s.semFundo, s.monograma, s.capa, s.qr]);
   useEffect(() => { let vivo = true; setR(null); gera(projeto, s.quantidade).then(x => vivo && setR(x)); return () => { vivo = false; }; }, [projeto, s.quantidade]);
   const aprovado = r?.ok && r.verificacoes?.every(v => v.ok);
-  const baixa = () => {
-    const url = URL.createObjectURL(new Blob([r!.pdf! as BlobPart], { type: 'application/pdf' }));
+  const baixa = async () => {
+    const nome = `sanfona-rezas-${(s.capa.nomes || 'projeto').normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()}.pdf`;
+    const blob = new Blob([r!.pdf! as BlobPart], { type: 'application/pdf' });
+    // Dentro da página de teste do Claude, o download passa pela capacidade "downloads".
+    const cl = (window as any).claude;
+    if (cl?.use) {
+      try {
+        const d = await cl.use('downloads');
+        if (d) { await d.save({ filename: nome, data: blob }); return; }
+      } catch { /* cai no download normal */ }
+    }
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `sanfona-rezas-${(s.capa.nomes || 'projeto').normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()}.pdf`;
+    a.href = url; a.download = nome;
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
   return (
@@ -255,7 +265,7 @@ function PassoBaixar({ s, muda }: P) {
         <h2>Mensagem para a gráfica</h2>
         <label className="rotulo">Quantidade<input className="campo" type="number" min={1} value={s.quantidade} onChange={e => muda({ quantidade: Math.max(1, Number(e.target.value) || 1) })} /></label>
         <pre className="mensagem">{r.mensagem}</pre>
-        <button className="secundario largo" onClick={async () => { await navigator.clipboard.writeText(r.mensagem!); setCopiado(true); setTimeout(() => setCopiado(false), 2000); }}>{copiado ? 'Copiada!' : 'Copiar mensagem'}</button>
+        <button className="secundario largo" onClick={async () => { try { await navigator.clipboard.writeText(r.mensagem!); } catch { return; } setCopiado(true); setTimeout(() => setCopiado(false), 2000); }}>{copiado ? 'Copiada!' : 'Copiar mensagem'}</button>
         {s.qr && <p className="ajuda">O QR code abre: <a href={linkLeitura(s)} target="_blank" rel="noreferrer">a página das rezas</a>.</p>}
       </>}
     </section>
