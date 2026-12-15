@@ -1,0 +1,60 @@
+// Estado do projeto, salvo sozinho no aparelho a cada mudança.
+import { useEffect, useReducer } from 'react';
+import { impoe, type Montagem } from '@rezinhas/engine/imposicao.ts';
+import { rezasDoEvento } from './catalogo.ts';
+
+export interface EstadoProjeto {
+  versao: 1;
+  passo: number;
+  evento: string;
+  rezas: string[];
+  idiomas: string[];     // [frente, verso]
+  montagem: Montagem;
+  formato: string;
+  tema: string;
+  destaque: string | null;
+  semFundo: boolean;
+  monograma: { tipo: 'iniciais'; texto: string } | { tipo: 'imagem'; pngBase64: string };
+  capa: { evento: string; nomes: string; data: string; aNoite: boolean; mostrarHebraica: boolean; frase: string };
+  qr: boolean;
+  quantidade: number;
+}
+
+const CHAVE = 'rezinhas:projeto';
+
+export const inicial = (): EstadoProjeto => ({
+  versao: 1, passo: 0, evento: 'casamento',
+  rezas: rezasDoEvento('casamento').map(r => r.id),
+  idiomas: ['pt', 'he'], montagem: 'A', formato: 'compacta', tema: 'classico',
+  destaque: null, semFundo: false,
+  monograma: { tipo: 'iniciais', texto: '' },
+  capa: { evento: 'Casamento', nomes: '', data: '', aNoite: false, mostrarHebraica: true, frase: '' },
+  qr: false, quantidade: 100,
+});
+
+function carrega(): EstadoProjeto {
+  try {
+    const s = JSON.parse(localStorage.getItem(CHAVE) ?? 'null');
+    if (s?.versao === 1) return { ...inicial(), ...s };
+  } catch { /* projeto salvo corrompido: começa de novo */ }
+  return inicial();
+}
+
+type Acao = { tipo: 'muda'; parcial: Partial<EstadoProjeto> } | { tipo: 'recomeca' };
+
+function reduz(s: EstadoProjeto, a: Acao): EstadoProjeto {
+  if (a.tipo === 'recomeca') return inicial();
+  return { ...s, ...a.parcial };
+}
+
+export function useProjeto() {
+  const [s, d] = useReducer(reduz, undefined, carrega);
+  useEffect(() => { try { localStorage.setItem(CHAVE, JSON.stringify(s)); } catch { /* sem espaço: segue sem salvar */ } }, [s]);
+  return { s, muda: (parcial: Partial<EstadoProjeto>) => d({ tipo: 'muda', parcial }), recomeca: () => d({ tipo: 'recomeca' }) };
+}
+
+/** Painéis por lado, para o medidor do passo 2. */
+export function paineis(s: EstadoProjeto): number | null {
+  if (!s.rezas.length || !s.idiomas.length) return null;
+  try { return impoe({ rezas: s.rezas, idiomas: s.idiomas, montagem: s.idiomas.length === 2 ? s.montagem : 'A' }).N; } catch { return null; }
+}

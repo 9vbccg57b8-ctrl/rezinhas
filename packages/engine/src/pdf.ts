@@ -149,12 +149,13 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
         if (!e.cabe) avisos.push(`A reza ${face.reza} (${face.idioma}) não cabe nem com ${PISO_PT} pt.`);
       } else if (face.tipo === 'capa-monograma') {
         pc.cor(tm.destaque);
+        const mono = p.capa.monograma;
         if (img) {
           const maxW = L * 0.6, maxH = A * 0.45;
           const esc = Math.min(maxW / img.width, maxH / img.height);
           page.drawImage(img, { x: x + (L - img.width * esc) / 2, y: oy + (A - img.height * esc) / 2, width: img.width * esc, height: img.height * esc });
         } else {
-          const ini = p.capa.monograma.texto;
+          const ini = mono.tipo === 'iniciais' ? mono.texto : '';
           const d = linhaUnica(ini, fontes.capa, 40, L - 2 * mt);
           pc.texto(d, x + mt, oy + A / 2 + d.altura / 2, L - 2 * mt, ehHebraico(ini));
         }
