@@ -101,7 +101,10 @@ export class Pincel {
 
   salva(q = true) {
     if (!this.ops.length) return;
-    this.page.pushOperators(...(q ? [PDFOperator.of('q' as any), ...this.ops, PDFOperator.of('Q' as any)] : this.ops));
+    // Em blocos: um texto desenhado letra por letra gera dezenas de milhares de operadores,
+    // e passar todos de uma vez como argumentos estoura a pilha em alguns navegadores.
+    const todos = q ? [PDFOperator.of('q' as any), ...this.ops, PDFOperator.of('Q' as any)] : this.ops;
+    for (let i = 0; i < todos.length; i += 2000) this.page.pushOperators(...todos.slice(i, i + 2000));
     this.ops = [];
   }
 }

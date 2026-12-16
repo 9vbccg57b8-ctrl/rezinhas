@@ -203,7 +203,7 @@ function contraste(a: string, b: string) {
 function lerImagem(f: File): Promise<{ b64: string; largura: number; altura: number }> {
   return new Promise(async (res, rej) => {
     const b = new Uint8Array(await f.arrayBuffer());
-    let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
+    let bin = ''; for (let i = 0; i < b.length; i += 4096) bin += String.fromCharCode(...b.subarray(i, i + 4096));
     const url = URL.createObjectURL(f); const im = new Image();
     im.onload = () => { res({ b64: btoa(bin), largura: im.naturalWidth, altura: im.naturalHeight }); URL.revokeObjectURL(url); };
     im.onerror = () => { rej(new Error('não consegui abrir a imagem')); URL.revokeObjectURL(url); };
