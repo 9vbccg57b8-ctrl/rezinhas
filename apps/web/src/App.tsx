@@ -271,8 +271,8 @@ function paraB64(im: ImagemRGBA, tipo: 'image/jpeg' | 'image/png'): string {
 }
 
 const ORDEM_CATEGORIAS: Record<string, string[]> = {
-  'brit-mila': ['azul', 'folhas', 'neutro', 'flores', 'colorido'],
-  casamento: ['flores', 'folhas', 'colorido', 'neutro', 'azul'],
+  'brit-mila': ['azul', 'folhas', 'tradicao', 'neutro', 'flores', 'colorido'],
+  casamento: ['flores', 'folhas', 'colorido', 'neutro', 'tradicao', 'azul'],
 };
 const BASE = import.meta.env.BASE_URL;
 

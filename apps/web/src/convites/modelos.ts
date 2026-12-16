@@ -39,6 +39,7 @@ export const TEMAS: Tema[] = [
   { id: 'azul', nome: 'Azul', descricao: 'Flores azuis, hortênsias, céu' },
   { id: 'rosa', nome: 'Rosa', descricao: 'Para menina: delicado e rosado' },
   { id: 'bebe', nome: 'Bichinhos', descricao: 'Ursinho, safári, passarinhos' },
+  { id: 'tradicao', nome: 'Tradição', descricao: 'Romãs, oliveira, Jerusalém, papel recortado' },
 ];
 
 // ---------- enfeites ----------
@@ -268,6 +269,9 @@ export const MODELOS: Modelo[] = [
   { id: 'ursinho-bege', nome: 'Ursinho bege', tema: 'bebe', paleta: P({ fundo: '#faf6ef', papel: '#f2e9dc', tinta: '#7a6650', destaque: '#8f7356', linha: '#d9c7ab', flores: ['#b7d0e3'], folhas: VERDES }), fundo: 'papel', estrutura: 'cartao', atras: bolinhas(0.6), frente: ursinhoBase(), letraDestaque: 'dancing', letraTexto: 'quicksand', monograma: 'nenhum', data: 'barras', rodape: 0.09 },
 ];
 
-MODELOS.push(...MODELOS_SANFONA);
+// Estudo de design de 16/12/2026: os modelos de aquarela carregada (buquês grandes nos cantos)
+// saíram; ficam os de textura e os que seguem as referências da Tally, depois das molduras finas.
+const PESADOS = new Set(['rosas-cantos', 'peonias-guirlanda', 'anemonas', 'romas', 'eucalipto', 'pomar', 'folhagem', 'jardim', 'flores-campo', 'terracota', 'lavanda', 'flores-azuis', 'hortensias', 'rosa-campo', 'rosa-peonias', 'passarinhos']);
+MODELOS.splice(0, MODELOS.length, ...MODELOS_SANFONA, ...MODELOS.filter(m => !PESADOS.has(m.id)));
 export const modeloPorId = (id: string) => MODELOS.find(m => m.id === id) ?? MODELOS[0];
 export const modelosDoTema = (t: string) => MODELOS.filter(m => m.tema === t);

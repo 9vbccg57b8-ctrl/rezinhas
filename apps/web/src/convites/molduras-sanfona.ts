@@ -1,4 +1,4 @@
-// As 23 molduras do catálogo da sanfona (packages/engine/src/molduras.ts) entram também como
+// As molduras do catálogo da sanfona (packages/engine/src/molduras.ts) entram também como
 // modelos de convite. Elas são desenhadas com operadores de caminho do PDF; aqui um "pincel de
 // canvas" traduz esses operadores para o canvas, sem copiar nem mudar o desenho.
 import { MOLDURAS, coresDe, areaMoldura, desenhaMoldura, type Moldura } from '@rezinhas/engine/molduras.ts';
@@ -29,6 +29,8 @@ class PincelCanvas {
       case 'Q': c.restore(); break;
       case 'cm': c.transform(v[0], v[1], v[2], v[3], v[4], v[5]); break;
       case 'w': c.lineWidth = v[0]; break;
+      case 'rg': c.fillStyle = css(v as RGB); break;
+      case 'RG': c.strokeStyle = css(v as RGB); break;
       case 'J': c.lineCap = (['butt', 'round', 'square'] as const)[v[0]] ?? 'butt'; break;
       case 'j': c.lineJoin = (['miter', 'round', 'bevel'] as const)[v[0]] ?? 'miter'; break;
       case 're': c.rect(v[0], v[1], v[2], v[3]); break;
@@ -38,11 +40,22 @@ class PincelCanvas {
   salva() { /* no canvas o desenho já está feito */ }
 }
 
-const TEMA: Record<string, string> = { flores: 'flores', folhas: 'folhas', colorido: 'colorido', neutro: 'neutro', azul: 'azul' };
+const TEMA: Record<string, string> = { flores: 'flores', folhas: 'folhas', colorido: 'colorido', neutro: 'neutro', azul: 'azul', tradicao: 'tradicao' };
+/** Algumas molduras entram em outro tema do convite (rosa = menina; bichinhos = bebê). */
+const TEMA_CONVITE: Record<string, string> = { peonias: 'rosa', 'coroa-rosas': 'rosa', estrelinhas: 'bebe', passarinhos: 'bebe' };
+/** Letra de destaque e de texto sugeridas para cada composição (variar o conjunto, não só o desenho). */
+const LETRAS: Record<string, [string, string, string]> = {
+  canto: ['great-vibes', 'cormorant', 'guirlanda'], raminho: ['pinyon', 'cormorant', 'circulo'], coroa: ['italianno', 'cormorant', 'nenhum'],
+  meialua: ['allura', 'montserrat', 'circulo'], arco: ['great-vibes', 'cormorant', 'guirlanda'], vinhas: ['parisienne', 'libre-baskerville', 'serifa'],
+  friso: ['cormorant-it', 'cormorant', 'losango'], espalhado: ['sacramento', 'quicksand', 'nenhum'], pendente: ['alex-brush', 'cormorant', 'ramo'],
+  vinheta: ['pinyon', 'cinzel', 'nenhum'], filete: ['marcellus', 'josefin', 'entrelacado'], trelica: ['cormorant-it', 'cormorant', 'ramo'],
+  recorte: ['great-vibes', 'libre-baskerville', 'nenhum'], jerusalem: ['corinthia', 'cormorant', 'serifa'], buque: ['windsong', 'raleway', 'nenhum'],
+  pontos: ['dancing', 'quicksand', 'nenhum'], estrelas: ['dancing', 'quicksand', 'nenhum'], lateral: ['mrs-saint', 'montserrat', 'nenhum'],
+};
 
 function paletaDe(m: Moldura): Paleta {
-  const p = m.paleta; const fundo = m.layout === 'arco' ? (p.fundo ?? '#ffffff') : (p.fundo ?? '#ffffff');
-  const papel = m.layout === 'arco' ? (p.cartao ?? '#ffffff') : fundo;
+  const p = m.paleta; const fundo = p.fundo ?? '#ffffff';
+  const papel = m.composicao === 'arco' ? (p.cartao ?? fundo) : fundo;
   return { fundo, papel, tinta: p.texto, destaque: p.destaque, suave: A.mistura(p.texto, papel, 0.35), linha: A.mistura(p.destaque, papel, 0.3), flores: [p.flor, p.flor2, p.flor3], folhas: [p.folha, p.folha2] };
 }
 
@@ -60,8 +73,8 @@ function desenha(m: Moldura) {
 export const MODELOS_SANFONA: Modelo[] = MOLDURAS.map(m => {
   const a = areaMoldura(m, 100, 141);
   return {
-    id: 'sanfona-' + m.id, nome: m.nome, tema: TEMA[m.categoria] ?? 'neutro', paleta: paletaDe(m), fundo: 'papel', estrutura: 'livre',
-    frente: desenha(m), letraDestaque: 'great-vibes', letraTexto: 'cormorant', monograma: m.flor === 'nenhuma' ? 'circulo' : 'guirlanda', data: 'barras', caixaAlta: true,
-    areaFr: { x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1 }, origem: 'sanfona', arco: m.layout === 'arco',
+    id: 'sanfona-' + m.id, nome: m.nome, tema: TEMA_CONVITE[m.id] ?? TEMA[m.categoria] ?? 'neutro', paleta: paletaDe(m), fundo: 'papel', estrutura: 'livre',
+    frente: desenha(m), letraDestaque: LETRAS[m.composicao][0], letraTexto: LETRAS[m.composicao][1], monograma: LETRAS[m.composicao][2], data: 'barras', caixaAlta: true,
+    areaFr: { x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1 }, origem: 'sanfona', arco: m.composicao === 'arco',
   } as Modelo;
 });

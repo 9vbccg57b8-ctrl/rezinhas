@@ -11,7 +11,7 @@ import './convites.css';
 const CHAVE = 'rezinhas-convite-v1';
 const PASSOS = ['Tipo', 'Texto', 'Visual', 'Enviar'];
 interface Estado { passo: number; tipo: string; valores: Record<string, Valores>; ajustes: Ajustes; tema: string }
-const inicial = (): Estado => ({ passo: 0, tipo: 'casamento', valores: {}, ajustes: { modelo: 'rosas-cantos', formato: 'a5' }, tema: 'flores' });
+const inicial = (): Estado => ({ passo: 0, tipo: 'casamento', valores: {}, ajustes: { modelo: 'sanfona-rosas-blush', formato: 'a5' }, tema: 'flores' });
 
 function useEstado() {
   const [s, set] = useState<Estado>(() => { try { const x = JSON.parse(localStorage.getItem(CHAVE) ?? ''); return { ...inicial(), ...x }; } catch { return inicial(); } });
