@@ -166,13 +166,13 @@ function PassoEnviar({ s, v, aj, vai }: { s: Estado; v: Valores; aj: (p: Partial
   async function acao(qual: 'whats' | 'img' | 'pdf') {
     setOcupado(qual); setMsg('');
     try {
-      if (qual === 'pdf') { baixa(await pdf(pedido)); setMsg('PDF baixado.'); return; }
+      if (qual === 'pdf') { await baixa(await pdf(pedido)); setMsg('PDF baixado.'); return; }
       const f = await imagem(pedido);
       if (qual === 'whats') {
         const r = await compartilha(f);
-        if (r === 'sem-suporte') { baixa(f); setMsg('Este aparelho não abre o menu de compartilhar daqui. A imagem foi baixada: no WhatsApp, toque no clipe (ou no +) e escolha a imagem.'); }
+        if (r === 'sem-suporte') { await baixa(f); setMsg('Este aparelho não abre o menu de compartilhar daqui. A imagem foi baixada: no WhatsApp, toque no clipe (ou no +) e escolha a imagem.'); }
         else if (r === 'ok') setMsg('Pronto! Escolha a conversa no WhatsApp.');
-      } else { baixa(f); setMsg('Imagem baixada. Ela fica na galeria ou em Downloads.'); }
+      } else { await baixa(f); setMsg('Imagem baixada. Ela fica na galeria ou em Downloads.'); }
     } catch (e) { setMsg('Não deu certo: ' + (e as Error).message); } finally { setOcupado(''); }
   }
 

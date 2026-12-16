@@ -48,7 +48,10 @@ export async function pdf(p: Pedido): Promise<File> {
   return new File([bytes as BlobPart], nomeArquivo(p, 'pdf'), { type: 'application/pdf' });
 }
 
-export function baixa(f: File) {
+export async function baixa(f: File) {
+  // dentro da página de teste do Claude, o download passa pela capacidade "downloads"
+  const cl = (window as unknown as { claude?: { use?: (n: string) => Promise<{ save: (o: { filename: string; data: Blob }) => Promise<unknown> } | null> } }).claude;
+  if (cl?.use) { try { const d = await cl.use('downloads'); if (d) { await d.save({ filename: f.name, data: f }); return; } } catch { /* segue no download normal */ } }
   const u = URL.createObjectURL(f); const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 30000);
 }
