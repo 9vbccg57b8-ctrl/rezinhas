@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { FORMATOS, medidas, formato as getFormato, formatosDo } from '@rezinhas/engine/formatos.ts';
 import { TEMAS } from '@rezinhas/engine/temas.ts';
 import { MOLDURAS, CATEGORIAS } from '@rezinhas/engine/molduras.ts';
@@ -12,6 +12,7 @@ import { Previa } from './Previa.tsx';
 import { Sanfona3D, PainelAPainel, recortaPaineis, type Paineis } from './Sanfona3D.tsx';
 import * as pdfjs from 'pdfjs-dist';
 import { Ler } from './Ler.tsx';
+const Convites = lazy(() => import('./convites/Convites.tsx').then(m => ({ default: m.Convites })));
 
 const PASSOS = ['Evento', 'Rezas', 'Estilo', 'Capa', 'Pronto'];
 const COMBOS: Array<{ id: string; rotulo: string; idiomas: string[] }> = [
@@ -33,6 +34,7 @@ export function App() {
   const [rota, setRota] = useState(location.hash);
   useEffect(() => { const f = () => setRota(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   if (rota.startsWith('#/ler')) return <Ler />;
+  if (rota.startsWith('#/convite')) return <Suspense fallback={<p style={{ padding: 24 }}>Carregando…</p>}><Convites /></Suspense>;
   return <Wizard />;
 }
 
@@ -80,6 +82,9 @@ function PassoEvento({ s, muda }: P) {
           </button>
         ))}
       </div>
+      <a className="opcao convite-digital" href="#/convite" style={{ marginTop: 16, textDecoration: 'none' }}>
+        <span>Convite digital para WhatsApp<small>Casamento, brit, noivado, kidush, bar mitzvá e mais. Sai em imagem e PDF.</small></span>
+      </a>
       {ev?.pendentes && (
         <div className="aviso" style={{ marginTop: 16 }}>
           <b>As rezas do {ev.nome.toLowerCase()} estão em revisão.</b>

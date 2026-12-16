@@ -1,0 +1,267 @@
+{
+ "Alex Brush": {
+  "id": "alex-brush",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Allura": {
+  "id": "allura",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Amatic SC": {
+  "id": "amatic-sc",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400",
+   "700"
+  ]
+ },
+ "Bodoni Moda": {
+  "id": "bodoni-moda",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400",
+   "400i"
+  ]
+ },
+ "Caveat": {
+  "id": "caveat",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Cinzel": {
+  "id": "cinzel",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400",
+   "500"
+  ]
+ },
+ "Corinthia": {
+  "id": "corinthia",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Cormorant Garamond": {
+  "id": "cormorant-garamond",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "300",
+   "400",
+   "500",
+   "400i"
+  ]
+ },
+ "Dancing Script": {
+  "id": "dancing-script",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Forum": {
+  "id": "forum",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Frank Ruhl Libre": {
+  "id": "frank-ruhl-libre",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400",
+   "500"
+  ]
+ },
+ "Great Vibes": {
+  "id": "great-vibes",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Heebo": {
+  "id": "heebo",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "300",
+   "400"
+  ]
+ },
+ "Italiana": {
+  "id": "italiana",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Italianno": {
+  "id": "italianno",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Josefin Sans": {
+  "id": "josefin-sans",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "300",
+   "400"
+  ]
+ },
+ "Jost": {
+  "id": "jost",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "300",
+   "400",
+   "500"
+  ]
+ },
+ "Lato": {
+  "id": "lato",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "300",
+   "400"
+  ]
+ },
+ "Libre Baskerville": {
+  "id": "libre-baskerville",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400",
+   "400i"
+  ]
+ },
+ "Marcellus": {
+  "id": "marcellus",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Monsieur La Doulaise": {
+  "id": "monsieur-la-doulaise",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Montserrat": {
+  "id": "montserrat",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "300",
+   "400",
+   "500"
+  ]
+ },
+ "Mrs Saint Delafield": {
+  "id": "mrs-saint-delafield",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Pacifico": {
+  "id": "pacifico",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Parisienne": {
+  "id": "parisienne",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Petit Formal Script": {
+  "id": "petit-formal-script",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Pinyon Script": {
+  "id": "pinyon-script",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Playfair Display": {
+  "id": "playfair-display",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400",
+   "400i"
+  ]
+ },
+ "Quicksand": {
+  "id": "quicksand",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400",
+   "500"
+  ]
+ },
+ "Raleway": {
+  "id": "raleway",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "300",
+   "400",
+   "500"
+  ]
+ },
+ "Sacramento": {
+  "id": "sacramento",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Satisfy": {
+  "id": "satisfy",
+  "licenca": "Apache-2.0",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Suez One": {
+  "id": "suez-one",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ },
+ "Tangerine": {
+  "id": "tangerine",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400",
+   "700"
+  ]
+ },
+ "WindSong": {
+  "id": "windsong",
+  "licenca": "OFL-1.1",
+  "pesos": [
+   "400"
+  ]
+ }
+}
