@@ -135,3 +135,8 @@ details.conferido summary { min-height: 44px; display: flex; align-items: center
 .cartao-inicio b { display: block; font-size: 19px; }
 .cartao-inicio small { display: block; color: var(--suave); font-size: 15px; margin-top: 4px; line-height: 1.35; }
 .cartao-inicio.em-breve { opacity: .6; }
+
+/* botão de voltar para a tela inicial, em todas as telas */
+.topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.voltar-inicio { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--tinta); border-radius: 18px; color: var(--tinta); background: #fff; font-weight: 600; font-size: 15px; text-decoration: none; }
+.voltar-inicio:active { background: #f1ece3; }

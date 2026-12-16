@@ -44,7 +44,7 @@ export function Convites() {
   return (
     <div className="app convites">
       <header>
-        <div className="marca"><a href="#/">Rezinhas</a> · Convites <span className="teste">versão de teste</span></div>
+        <div className="topo"><a className="voltar-inicio" href="#/" onClick={() => scrollTo(0, 0)} aria-label="Voltar para a tela inicial">← Início</a><div className="marca">Rezinhas · Convites <span className="teste">versão de teste</span></div></div>
         <ol className="progresso" aria-label="Passos">
           {PASSOS.map((p, i) => <li key={p} className={i === s.passo ? 'atual' : i < s.passo ? 'feito' : ''} aria-current={i === s.passo ? 'step' : undefined} onClick={() => i < s.passo && vai(i)}>{p}</li>)}
         </ol>
