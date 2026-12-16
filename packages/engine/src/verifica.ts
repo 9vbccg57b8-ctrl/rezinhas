@@ -144,7 +144,8 @@ export async function verifica(r: Resultado, rec: Recursos, temaId: string, byte
       const h = await sha256(JSON.stringify([ver.titulo, ...ver.paragrafos]));
       if (h !== ver.sha256) v1.push(`${itens[k].reza} (${itens[k].idioma}): o texto do catálogo não bate com o hash revisado`);
     }
-    const exp = norm(vers.map(ver => [ver.titulo, ...ver.paragrafos].join(' ')).join(' '));
+    // o título pode ter sido mostrado de outro jeito (estilo do convite); os parágrafos, nunca
+    const exp = norm(vers.map((ver, k) => [fg.titulos ? fg.titulos[k] : ver.titulo, ...ver.paragrafos].filter(t => t != null).join(' ')).join(' '));
     if (got !== exp) { let i = 0; while (i < got.length && got[i] === exp[i]) i++; v1.push(`${rotulo}: o PDF diz «${got.slice(Math.max(0, i - 12), i + 12)}», o catálogo diz «${exp.slice(Math.max(0, i - 12), i + 12)}»`); }
     const a = contagem(got), b = contagem(exp);
     const dif = [...new Set([...a.keys(), ...b.keys()])].filter(k => (a.get(k) || 0) !== (b.get(k) || 0));

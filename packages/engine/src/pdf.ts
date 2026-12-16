@@ -21,7 +21,7 @@ const NIVEIS = [
 ];
 export const ALERTA_PT = 6.5;
 // Tamanho máximo do corpo: textos curtos crescem até aqui; os longos diminuem até caber (nunca abaixo do PISO).
-const INICIO_PT: Record<string, number> = { he: 14, pt: 10.5, es: 10.5, en: 10.5 };
+const INICIO_PT: Record<string, number> = { he: 15, pt: 10.5, es: 10.5, en: 10.5 };
 
 export interface VersaoCatalogo { idioma: string; titulo: string; paragrafos: string[]; sha256: string; status: string }
 export interface RezaCatalogo { id: string; versoes: VersaoCatalogo[] }
@@ -78,6 +78,8 @@ export interface FaceGerada {
   lado: 'frente' | 'verso'; pos: number; face: Face;
   size?: number; cabe?: boolean; alerta?: boolean;
   esperado?: string;                    // texto do catálogo, para a verificação
+  /** Título como foi mostrado, por texto da página (null = não mostrado); a verificação confere com ele. Só muda no estilo do convite. */
+  titulos?: Array<string | null>;
 }
 
 export interface Resultado {
@@ -213,7 +215,15 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
           }
           // título sem letra hebraica (ex.: "TEHILIM 6") vai na fonte de título, como o da tradução
           const titLatino = rtl && v.titulo && !ehHebraico(v.titulo) && !fontes.titulo.semGlifo(v.titulo).length;
-          return { it, v, rtl, corpo, tit: rtl && !titLatino ? corpo : fontes.titulo };
+          // estilo do convite (como nos feitos à mão, aprovado pela Tally em 16/12/2026): "TEHILIM 6 – TRADUÇÃO"
+          // vira título + subtítulo, e a tradução logo abaixo do hebraico da mesma reza não repete o título
+          let titulo: string | null = v.titulo, sub: string | null = null;
+          if (convite && titulo) {
+            const k = lista.findIndex(o => o === it);
+            if (k > 0 && lista[k - 1].reza === it.reza) titulo = null;
+            else { const m = /^(.+?) [–-] (.+)$/.exec(titulo); if (m) { titulo = m[1]; sub = m[2]; } }
+          }
+          return { it, v, rtl, corpo, tit: rtl && !titLatino ? corpo : fontes.titulo, titulo, sub };
         });
         const ini = (b: (typeof blocos)[number]) => INICIO_PT[b.it.idioma] ?? 7.5;
         // Leitura leve: texto centralizado, entrelinha aberta, espaço entre parágrafos e margem maior.
@@ -231,7 +241,7 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
               const base = (b.rtl ? 12.5 : 8.8) * (lista.length > 1 ? 0.65 : 1);
               // no convite o título é discreto, como nos feitos à mão: pouco maior que o texto, na cor dos detalhes
               const tituloSize = convite ? Math.min(9, Math.max(7, size * (b.rtl ? 0.95 : 1.15))) : Math.max(base * Math.min(1, size / 7.5), size * 1.2);
-              const d = diagrama({ titulo: b.v.titulo, paras: b.v.paragrafos, fonte: b.corpo, fonteTitulo: b.tit, size, tituloSize, w: caixaW, rtl: b.rtl, leading: b.rtl ? nv.leadHe : nv.lead, paraGap: b.rtl && convite ? nv.gap * 0.4 : nv.gap, alinhamento: nv.alinhamento, depoisTitulo: convite ? 1.1 : 0.6 });
+              const d = diagrama({ titulo: b.titulo, subtitulo: b.sub, subtituloSize: Math.max(PISO_PT * 0.85, tituloSize * 0.62), paras: b.v.paragrafos, fonte: b.corpo, fonteTitulo: b.tit, size, tituloSize, w: caixaW, rtl: b.rtl, leading: b.rtl ? nv.leadHe : nv.lead, paraGap: b.rtl && convite ? nv.gap * 0.4 : nv.gap, alinhamento: nv.alinhamento, depoisTitulo: convite ? 1.1 : 0.6 });
               return { d, size };
             });
             if (es.reduce((a, e) => a + e.d.altura, 0) <= caixaH && !es.some(e => e.d.largaDemais)) { cabe = true; break; }
@@ -247,7 +257,8 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
         }
         const { es, cabe, menor, m, mv, caixaW, caixaH } = melhor!;
         g.size = menor; g.cabe = cabe; g.alerta = menor < ALERTA_PT;
-        g.esperado = blocos.map(b => [b.v.titulo, ...b.v.paragrafos].join(' ')).join(' ');
+        g.esperado = blocos.map(b => [b.titulo, b.sub, ...b.v.paragrafos].filter(t => t != null).join(' ')).join(' ');
+        if (convite) g.titulos = blocos.map(b => [b.titulo, b.sub].filter(t => t != null).join(' ') || null);
         const totalH = es.reduce((a, e) => a + e.d.altura, 0) + sep * (es.length - 1);
         // o texto (ou o conjunto de textos) fica centrado na altura, com o respiro igual em cima e embaixo
         const folga = Math.max(0, (caixaH + sep * (es.length - 1) - totalH) / 2);

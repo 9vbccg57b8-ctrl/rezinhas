@@ -89,6 +89,9 @@ export interface OpcoesBloco {
   leading: number;     // múltiplo do corpo
   paraGap: number;     // múltiplo do corpo entre parágrafos
   alinhamento?: 'justify' | 'center' | 'left' | 'right';
+  /** Linha menor logo abaixo do título (ex.: TRADUÇÃO). */
+  subtitulo?: string | null;
+  subtituloSize?: number;
   /** Espaço depois do título, em múltiplos do corpo (padrão 0,6). */
   depoisTitulo?: number;
 }
@@ -120,6 +123,7 @@ export function diagrama(o: OpcoesBloco): Bloco {
   if (o.titulo) {
     // um título sem letras hebraicas (ex.: "TEHILIM 6" na versão em hebraico) é escrito da esquerda para a direita
     for (const t of o.titulo.split('\n')) add(t, o.fonteTitulo, o.tituloSize, 'center', o.tituloSize * 1.2, o.rtl && ehHebraico(t), true);
+    if (o.subtitulo) { const ss = o.subtituloSize ?? o.tituloSize * 0.7; add(o.subtitulo, o.fonteTitulo, ss, 'center', ss * 1.5, o.rtl && ehHebraico(o.subtitulo), true); }
     y += o.size * (o.depoisTitulo ?? 0.6);
   }
   o.paras.forEach((p, i) => {
