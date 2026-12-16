@@ -4,7 +4,8 @@
 // Unidade dos desenhos: milímetros, com a origem no canto de baixo à esquerda do painel.
 import type { Pincel } from './desenho.ts';
 import { hex, type RGB } from './temas.ts';
-import { MM } from './texto.ts';
+// sem importar texto.ts: ele carrega o HarfBuzz, que a tela de convites não usa
+const MM = 72 / 25.4;
 
 export type Categoria = 'flores' | 'folhas' | 'colorido' | 'neutro' | 'azul';
 export type Layout = 'cantos' | 'guirlanda' | 'vinhas' | 'arco' | 'linha' | 'passaros' | 'romas';
