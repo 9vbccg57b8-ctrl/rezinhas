@@ -470,7 +470,7 @@ export function areaLivre(im: Imagem): Retangulo {
     const x0 = Math.round(W * mx), x1 = Math.round(W * (1 - mx)), y0 = Math.round(H * my), y1 = Math.round(H * (1 - my));
     const a = (x1 - x0) * (y1 - y0);
     if (a <= area) continue;
-    if (soma(x0, y0, x1, y1) <= a * 0.002) { area = a; melhor = { x0: mx, y0: my, x1: 1 - mx, y1: 1 - my }; }
+    if (soma(x0, y0, x1, y1) <= a * 0.003) { area = a; melhor = { x0: mx, y0: my, x1: 1 - mx, y1: 1 - my }; }
   }
   return melhor;
 }

@@ -74,7 +74,7 @@ self.onmessage = async (e: MessageEvent<PedidoWorker>) => {
       const a = c.apagaTexto(im);
       const candidatos = c.candidatosCapa(im, a).map(k => ({ tipo: k.tipo, imagem: c.recorta(im, k.caixa) }));
       const convite: ResultadoConvite = {
-        papel: a.papel, corTexto: a.corTexto, corLegivel: a.corTexto ? c.corLegivel(a.corTexto, a.papel) : null, linhas: a.textoAchado,
+        papel: a.papel, corTexto: a.corTexto, corLegivel: a.corTexto ? c.corLegivel(a.corTexto, a.papel, 9) : null, linhas: a.textoAchado,
         limpa: a.limpa, candidatos,
       };
       (self as any).postMessage({ id, ok: true, convite } satisfies RespostaWorker, [a.limpa.data.buffer, ...candidatos.map(k => k.imagem.data.buffer)]);

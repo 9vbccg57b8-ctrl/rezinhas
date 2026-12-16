@@ -27,11 +27,12 @@ const nome = cand.find(c => c.tipo === 'nome');
 const rec = recursos();
 const p: any = {
   rezas: ['tehilim-6', 'reza-choro'], idiomas: ['pt', 'he'], montagem: 'A', formato, tema: 'classico',
-  cores: { texto: corLegivel(a.corTexto ?? '#6e6153', a.papel), destaque: a.corTexto ?? '#6e6153', fundo: null },
+  cores: { texto: corLegivel(a.corTexto ?? '#6e6153', a.papel, 9), destaque: a.corTexto ?? '#6e6153', fundo: null },
   capa: { evento: 'Brit milá', nomes: 'Baby Kattan', data: '', monograma: { tipo: 'iniciais', texto: ' ' }, imagemNome: nome ? png(recorta(im, nome.caixa)) : undefined },
   imagemFundo: { bytes: png(imagem), tipo: 'png', modo: 'painel', areaTexto: area },
+  fontes: { hebraico: 'Liberation Serif', corpo: 'Poppins', titulo: 'Poppins', capa: 'Poppins' },
 };
 const r = await geraPdf(p, rec);
 writeFileSync(saida, r.bytes);
 const v = await verifica(r, rec, 'classico');
-console.log(JSON.stringify({ papel: a.papel, letra: a.corTexto, linhasApagadas: a.textoAchado, area, candidatos: cand.map(c => c.tipo), avisos: r.avisos, verificacao: v.filter((x: any) => !x.ok).length ? 'FALHOU' : 'ok' }));
+console.log(JSON.stringify({ papel: a.papel, letra: a.corTexto, linhasApagadas: a.textoAchado, area, candidatos: cand.map(c => c.tipo), avisos: r.avisos, verificacao: v.filter((x: any) => !x.ok).map((x: any) => x.titulo + x.detalhes.slice(0,2)), tamanhos: r.faces.filter((g: any) => g.size).map((g: any) => g.face.reza + ':' + g.face.idioma + ':' + g.size) }));

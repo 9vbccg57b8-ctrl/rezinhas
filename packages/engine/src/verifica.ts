@@ -117,7 +117,7 @@ export async function verifica(r: Resultado, rec: Recursos, temaId: string, byte
   const pags = await lerPdf(bytes);
   const tm = getTema(temaId);
   const porNome = new Map<string, Fonte>();
-  for (const nome of new Set(Object.values(tm.fontes))) {
+  for (const nome of new Set(r.fontesNomes ?? Object.values(tm.fontes))) {
     const b = rec.fontes[nome];
     const ps = (await import('@pdf-lib/fontkit')).default.create(b as any).postscriptName as string;
     porNome.set(ps, new Fonte(b, nome));

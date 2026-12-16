@@ -449,6 +449,8 @@ export function paraProjeto(s: EstadoProjeto): Projeto {
   return {
     rezas: s.rezas, idiomas: s.idiomas, montagem: s.idiomas.length === 2 ? s.montagem : 'A', formato: s.formato, tema: s.tema,
     cores: { ...(s.destaque ? { destaque: s.destaque } : {}), ...(s.corTexto ? { texto: s.corTexto } : {}), ...(s.semFundo ? { fundo: null } : s.corFundo ? { fundo: s.corFundo } : {}) },
+    // no estilo do convite: hebraico firme (Liberation Serif, com te'amim) e tradução em Poppins, como nos livretos feitos à mão
+    fontes: s.imagemFundo?.modo === 'convite' ? { hebraico: 'Liberation Serif', corpo: 'Poppins', titulo: 'Poppins', capa: 'Poppins' } : undefined,
     imagemFundo: !s.imagemFundo ? undefined
       : s.imagemFundo.modo === 'convite' && s.imagemFundo.limpaB64 ? { bytes: b64(s.imagemFundo.limpaB64), tipo: 'jpg', modo: 'convite' }
       : { bytes: b64(s.imagemFundo.b64), tipo: s.imagemFundo.tipo, modo: s.imagemFundo.modo === 'convite' ? 'painel' : s.imagemFundo.modo },

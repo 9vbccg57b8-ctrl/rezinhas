@@ -20,7 +20,7 @@ const NIVEIS = [
 ];
 export const ALERTA_PT = 6.5;
 // Tamanho máximo do corpo: textos curtos crescem até aqui; os longos diminuem até caber (nunca abaixo do PISO).
-const INICIO_PT: Record<string, number> = { he: 13, pt: 10.5, es: 10.5, en: 10.5 };
+const INICIO_PT: Record<string, number> = { he: 14, pt: 10.5, es: 10.5, en: 10.5 };
 
 export interface VersaoCatalogo { idioma: string; titulo: string; paragrafos: string[]; sha256: string; status: string }
 export interface RezaCatalogo { id: string; versoes: VersaoCatalogo[] }
@@ -33,6 +33,8 @@ export interface Projeto {
   tema: string;
   produto?: 'sanfona' | 'livreto' | 'cartao';   // padrão: o do formato
   cores?: { texto?: string; destaque?: string; fundo?: string | null };
+  /** Troca fontes do tema (nomes em Recursos.fontes), ex.: no estilo do convite. */
+  fontes?: Partial<Tema['fontes']>;
   capa: {
     evento: string;
     nomes: string;
@@ -53,6 +55,8 @@ export interface Projeto {
 }
 
 export const DPI_MINIMO = 200;
+/** Fonte usada no hebraico com te'amim quando a do tema não tem esses sinais (Liberation Serif 2.1, SIL OFL 1.1). */
+export const FONTE_TEAMIM = 'Liberation Serif';
 
 /** Desenha a imagem cobrindo o retângulo (corta o que sobra, sem deformar). Devolve a resolução efetiva em dpi. */
 function cobre(page: PDFPage, img: PDFImage, x: number, y: number, w: number, h: number, corte = { x, w }): number {
@@ -85,6 +89,8 @@ export interface Resultado {
   origemPt: { x: number; y: number };   // canto inferior esquerdo da área final
   avisos: string[];
   ms: number;
+  /** Nomes (em Recursos.fontes) das fontes embutidas, para a verificação reler os glifos. */
+  fontesNomes: string[];
 }
 
 export function versaoDe(cat: Recursos['catalogo'], reza: string, idioma: string): VersaoCatalogo {
@@ -114,12 +120,15 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
   const avisos = [...imp.avisos];
 
   const F = (nome: string) => { const b = rec.fontes[nome]; if (!b) throw new Error(`fonte ausente: ${nome}`); return b; };
-  const fontes = {
-    he: new Fonte(F(tm.fontes.hebraico), 'Hebraico'),
-    corpo: new Fonte(F(tm.fontes.corpo), 'Corpo'),
-    titulo: new Fonte(F(tm.fontes.titulo), 'Titulo'),
-    capa: new Fonte(F(tm.fontes.capa), 'Capa'),
+  const nomesFontes = { ...tm.fontes, ...(p.fontes ?? {}) };
+  const fontes: Record<'he' | 'corpo' | 'titulo' | 'capa', Fonte> & { teamim?: Fonte } = {
+    he: new Fonte(F(nomesFontes.hebraico), 'Hebraico'),
+    corpo: new Fonte(F(nomesFontes.corpo), 'Corpo'),
+    titulo: new Fonte(F(nomesFontes.titulo), 'Titulo'),
+    capa: new Fonte(F(nomesFontes.capa), 'Capa'),
   };
+  // para hebraico com te'amim quando a fonte escolhida não tem: uma serifada firme e legível
+  if (rec.fontes[FONTE_TEAMIM]) fontes.teamim = new Fonte(rec.fontes[FONTE_TEAMIM], 'Teamim');
 
   const L = fmt.painelL * MM, A = fmt.painelA * MM, S = fmt.sangria * MM, M = MARCAS_MM * MM;
   const pagL = N * L + 2 * (S + M), pagA = A + 2 * (S + M);
@@ -191,11 +200,11 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
           let corpo = rtl ? fontes.he : fontes.corpo;
           if (rtl) {
             const txt = [v.titulo, ...v.paragrafos].join(' ');
-            const alt = [fontes.he, fontes.titulo, fontes.capa, fontes.corpo].find(f => !f.semGlifo(txt).length);
+            const alt = [fontes.he, fontes.teamim, fontes.titulo, fontes.capa, fontes.corpo].find(f => f && !f.semGlifo(txt).length);
             if (!alt) throw new Error(`nenhuma fonte tem todos os sinais da reza ${it.reza} (${it.idioma}): ${fontes.he.semGlifo(txt).map((c: string) => 'U+' + c.codePointAt(0)!.toString(16).toUpperCase()).join(', ')}`);
             if (alt !== fontes.he) {
-              const k = (['titulo', 'capa', 'corpo'] as const).find(k => fontes[k] === alt)!;
-              avisos.push(`A reza ${it.reza} (hebraico) usa a fonte ${tm.fontes[k]}, porque a fonte hebraica escolhida não tem todos os sinais (te'amim).`);
+              const nome = alt === fontes.teamim ? FONTE_TEAMIM : nomesFontes[(['titulo', 'capa', 'corpo'] as const).find(k => fontes[k] === alt)!];
+              avisos.push(`A reza ${it.reza} (hebraico) usa a fonte ${nome}, porque a fonte hebraica escolhida não tem todos os sinais (te'amim).`);
             }
             corpo = alt;
           }
@@ -204,16 +213,17 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
         const ini = (b: (typeof blocos)[number]) => INICIO_PT[b.it.idioma] ?? 7.5;
         // Leitura leve: texto centralizado, entrelinha aberta, espaço entre parágrafos e margem maior.
         // Se um texto longo ficar pequeno demais assim, aperta o espaçamento (até o do kit) antes de diminuir a letra.
-        let melhor: { es: Array<{ d: Bloco; size: number }>; cabe: boolean; menor: number; m: number; mv: number; caixaW: number; caixaH: number } | null = null;
+        let melhor: { es: Array<{ d: Bloco; size: number }>; cabe: boolean; menor: number; maior: number; m: number; mv: number; caixaW: number; caixaH: number } | null = null;
         for (const nv of NIVEIS) {
-          const m = mH + nv.margem * MM, mv = mV + nv.margem * MM;
+          const extra = convite ? Math.min(nv.margem, 0.5) * MM : nv.margem * MM; // no convite a área livre já dá o respiro
+          const m = mH + extra, mv = mV + extra;
           const caixaW = L - 2 * m, caixaH = A - 2 * mv - espOrn - sep * (lista.length - 1);
           let es: Array<{ d: Bloco; size: number }> = [];
           let cabe = false;
           for (let k = 100; k >= 30; k--) {
             es = blocos.map(b => {
               const size = Math.max(PISO_PT, Math.round(ini(b) * k) / 100);
-              const base = b.rtl ? 12.5 : 8.8;
+              const base = (b.rtl ? 12.5 : 8.8) * (lista.length > 1 ? 0.65 : 1);
               const d = diagrama({ titulo: b.v.titulo, paras: b.v.paragrafos, fonte: b.corpo, fonteTitulo: b.tit, size, tituloSize: Math.max(base * Math.min(1, size / 7.5), size * 1.2), w: caixaW, rtl: b.rtl, leading: b.rtl ? nv.leadHe : nv.lead, paraGap: nv.gap, alinhamento: nv.alinhamento });
               return { d, size };
             });
@@ -221,9 +231,11 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
             if (es.every(e => e.size <= PISO_PT)) break;
           }
           const menor = Math.min(...es.map(e => e.size));
-          const r = { es, cabe, menor, m, mv, caixaW, caixaH };
-          if (!melhor || (cabe && (!melhor.cabe || menor > melhor.menor + 0.3))) melhor = r;
-          if (cabe && menor >= nv.alvo) { melhor = r; break; }
+          const maior = Math.max(...es.map(e => e.size));
+          const r = { es, cabe, menor, maior, m, mv, caixaW, caixaH };
+          // fica com o espaçamento mais aberto, a não ser que apertar um pouco deixe a letra bem maior
+          // (olhando a menor e a maior: com hebraico e tradução juntos, a tradução pode estar no mínimo e o hebraico crescer)
+          if (!melhor || (cabe && (!melhor.cabe || menor > melhor.menor + 0.5 || (menor >= melhor.menor && maior > melhor.maior + 0.5)))) melhor = r;
         }
         const { es, cabe, menor, m, mv, caixaW, caixaH } = melhor!;
         g.size = menor; g.cabe = cabe; g.alerta = menor < ALERTA_PT;
@@ -280,7 +292,7 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
   }
   if (fundoImg && dpiFundo < DPI_MINIMO) avisos.push(`A imagem de fundo tem pouca resolução (${Math.round(dpiFundo)} dpi no tamanho final; o ideal é 300). Pode sair borrada.`);
   const bytes = await doc.save();
-  return { bytes, imp, formato: fmt, medidas: med, faces, paginaPt: { l: pagL, a: pagA }, origemPt: { x: ox, y: oy }, avisos, ms: Math.round(performance.now() - t0) };
+  return { bytes, imp, formato: fmt, medidas: med, faces, paginaPt: { l: pagL, a: pagA }, origemPt: { x: ox, y: oy }, avisos, ms: Math.round(performance.now() - t0), fontesNomes: [...new Set([...Object.values(nomesFontes), ...(fontes.teamim ? [FONTE_TEAMIM] : [])])] };
 }
 
 function linhaUnica(t: string, f: Fonte, size: number, w: number): Bloco {

@@ -66,7 +66,7 @@ test('mutações são bloqueadas', async () => {
     ['sinal deslocado 0,3 pt', 1, t => t.replace(new RegExp(`(1 0 0 1 )([\\d.]+)( [\\d.]+ Tm\\n<${g(0x5b8)}> Tj)`), (_m, a, x, b) => a + (parseFloat(x) + 0.3).toFixed(3) + b), 'G'],
     ['caractere trocado só na camada de texto', 1, t => t.replace(/ActualText <FEFF05EA/, 'ActualText <FEFF05D8'), '1'],
     ['palavra partida', 1, t => { const m = t.match(/ActualText <FEFF((?:05[0-9A-F]{2}){6,})0020>/)!; return t.replace(m[0], `ActualText <FEFF${m[1].slice(0, 8)}0020${m[1].slice(8)}0020>`); }, '3'],
-    ['palavra em português apagada', 0, t => t.replace(/\/Span <<\n\/ActualText <FEFF005100750065>\n>> BDC[\s\S]*?EMC\n/, ''), '1'],
+    ['palavra em português apagada', 0, t => t.replace(/\/Span <<\n\/ActualText <FEFF(?:00(?:[46][1-9A-F]|[57][0-9A]))(?:00(?:[46][1-9A-F]|[57][0-9A])){3,}(?:0020)?>\n>> BDC[\s\S]*?EMC\n/, ''), '1'],
   ];
   for (const [nome, pag, fn, esperado] of casos) {
     const bytes = await muta(r, pag, fn).catch(e => { throw new Error(`${nome}: ${e.message}`); });

@@ -3,6 +3,8 @@ import type { RezaCatalogo, Recursos } from '@rezinhas/engine/pdf.ts';
 import urlHebraica from '../../../packages/engine/assets/fonts/DavidLibre-Regular.ttf?url';
 import urlCorpo from '../../../packages/engine/assets/fonts/CrimsonText-Regular.ttf?url';
 import urlTitulo from '../../../packages/engine/assets/fonts/Cardo-Regular.ttf?url';
+import urlTeamim from '../../../packages/engine/assets/fonts/LiberationSerif-Regular.ttf?url';
+import urlPoppins from '../../../packages/engine/assets/fonts/Poppins-Regular.ttf?url';
 
 export interface RezaCompleta extends RezaCatalogo {
   nome: { pt: string; es?: string };
@@ -15,7 +17,7 @@ const arquivos = import.meta.glob('../../../content/rezas/*.json', { eager: true
 export const CATALOGO: Record<string, RezaCompleta> = Object.fromEntries(Object.values(arquivos).map(r => [r.id, r]));
 export const rezasDoEvento = (evento: string) => Object.values(CATALOGO).filter(r => r.eventos.includes(evento)).sort((a, b) => a.ordemSugerida - b.ordemSugerida);
 
-export const URL_FONTES = { hebraico: urlHebraica, 'Crimson Text': urlCorpo, Cardo: urlTitulo };
+export const URL_FONTES = { hebraico: urlHebraica, 'Crimson Text': urlCorpo, Cardo: urlTitulo, 'Liberation Serif': urlTeamim, Poppins: urlPoppins };
 
 export type Produto = 'sanfona' | 'livreto' | 'cartao';
 export interface Evento { id: string; nome: string; disponivel: boolean; produto?: string; produtos: Produto[]; formatoPadrao: string; pendentes?: string[] }
