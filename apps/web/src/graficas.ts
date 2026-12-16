@@ -16,6 +16,7 @@ export interface Grafica {
 
 export const GRAFICAS: Grafica[] = [
   { id: 'alphagraphics-jardins', nome: 'AlphaGraphics Jardins', whatsapp: '551131460640', telefone: '(11) 3146-0640', atendente: 'Mayara', local: 'Jardins, São Paulo', selo: 'Mais utilizada' },
+  { id: 'pr-artes-graficas', nome: 'PR Artes Gráficas', whatsapp: '5511983520479', telefone: '(11) 98352-0479', atendente: 'Roberto', local: 'São Paulo' },
   { id: 'inprima-reboucas', nome: 'InPrima Rebouças', whatsapp: '5511956938672', telefone: '(11) 95693-8672', atendente: 'Samantha', local: 'Av. Rebouças, 2885, São Paulo' },
   { id: 'grafica-2954-6364', nome: 'Gráfica (11) 2954-6364', whatsapp: '551129546364', telefone: '(11) 2954-6364', local: 'São Paulo' },
 ];
