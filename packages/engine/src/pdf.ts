@@ -12,8 +12,15 @@ import { tema as getTema, hex, type Tema, type RGB } from './temas.ts';
 
 export const MARCAS_MM = 9;            // espaço para as marcas fora da sangria
 export const PISO_PT = 6.0;
+// Espaçamentos, do mais leve ao do kit. alvo: menor corpo aceitável para ficar nesse nível.
+const NIVEIS = [
+  { leadHe: 1.55, lead: 1.42, gap: 0.7, margem: 1.5, alinhamento: 'center' as const, alvo: 7.4 },
+  { leadHe: 1.48, lead: 1.33, gap: 0.5, margem: 0.75, alinhamento: 'center' as const, alvo: 6.8 },
+  { leadHe: 1.4, lead: 1.24, gap: 0.35, margem: 0, alinhamento: 'center' as const, alvo: 0 },
+];
 export const ALERTA_PT = 6.5;
-const INICIO_PT: Record<string, number> = { he: 9.2, pt: 7.5, es: 7.5, en: 7.5 };
+// Tamanho máximo do corpo: textos curtos crescem até aqui; os longos diminuem até caber (nunca abaixo do PISO).
+const INICIO_PT: Record<string, number> = { he: 13, pt: 10.5, es: 10.5, en: 10.5 };
 
 export interface VersaoCatalogo { idioma: string; titulo: string; paragrafos: string[]; sha256: string; status: string }
 export interface RezaCatalogo { id: string; versoes: VersaoCatalogo[] }
@@ -162,10 +169,8 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
       }
       if (face.tipo === 'reza') {
         const lista = [{ reza: face.reza, idioma: face.idioma }, ...(face.mais ?? [])];
-        const caixaW = L - 2 * mt;
         const espOrn = 5 * MM; // espaço do ornamento embaixo
         const sep = 4 * MM;    // entre dois textos na mesma página
-        const caixaH = A - 2 * mt - espOrn - sep * (lista.length - 1);
         const blocos = lista.map(it => {
           const v = versaoDe(rec.catalogo, it.reza, it.idioma);
           const rtl = it.idioma === 'he';
@@ -181,29 +186,42 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
             }
             corpo = alt;
           }
-          const tit = rtl ? corpo : fontes.titulo;
-          return { it, v, rtl, op: { titulo: v.titulo, paras: v.paragrafos, fonte: corpo, fonteTitulo: tit, tituloSize: rtl ? 12.5 : 8.8, w: caixaW, rtl, leading: rtl ? 1.4 : 1.24, paraGap: 0.35 } };
+          return { it, v, rtl, corpo, tit: rtl ? corpo : fontes.titulo };
         });
-        // um só texto: o maior corpo que cabe. Vários: a mesma escala para todos, até caberem juntos
-        let es: Array<{ d: Bloco; size: number }> = [];
-        let cabe = false;
         const ini = (b: (typeof blocos)[number]) => INICIO_PT[b.it.idioma] ?? 7.5;
-        for (let k = 100; k >= 30; k--) {
-          es = blocos.map(b => { const size = Math.max(PISO_PT, Math.round(ini(b) * k) / 100); return { d: diagrama({ ...b.op, size }), size }; });
-          const alt = es.reduce((a, e) => a + e.d.altura, 0);
-          if (alt <= caixaH && !es.some(e => e.d.largaDemais)) { cabe = true; break; }
-          if (es.every(e => e.size <= PISO_PT)) break;
+        // Leitura leve: texto centralizado, entrelinha aberta, espaço entre parágrafos e margem maior.
+        // Se um texto longo ficar pequeno demais assim, aperta o espaçamento (até o do kit) antes de diminuir a letra.
+        let melhor: { es: Array<{ d: Bloco; size: number }>; cabe: boolean; menor: number; m: number; caixaW: number; caixaH: number } | null = null;
+        for (const nv of NIVEIS) {
+          const m = mt + nv.margem * MM;
+          const caixaW = L - 2 * m, caixaH = A - 2 * m - espOrn - sep * (lista.length - 1);
+          let es: Array<{ d: Bloco; size: number }> = [];
+          let cabe = false;
+          for (let k = 100; k >= 30; k--) {
+            es = blocos.map(b => {
+              const size = Math.max(PISO_PT, Math.round(ini(b) * k) / 100);
+              const base = b.rtl ? 12.5 : 8.8;
+              const d = diagrama({ titulo: b.v.titulo, paras: b.v.paragrafos, fonte: b.corpo, fonteTitulo: b.tit, size, tituloSize: Math.max(base * Math.min(1, size / 7.5), size * 1.2), w: caixaW, rtl: b.rtl, leading: b.rtl ? nv.leadHe : nv.lead, paraGap: nv.gap, alinhamento: nv.alinhamento });
+              return { d, size };
+            });
+            if (es.reduce((a, e) => a + e.d.altura, 0) <= caixaH && !es.some(e => e.d.largaDemais)) { cabe = true; break; }
+            if (es.every(e => e.size <= PISO_PT)) break;
+          }
+          const menor = Math.min(...es.map(e => e.size));
+          const r = { es, cabe, menor, m, caixaW, caixaH };
+          if (!melhor || (cabe && (!melhor.cabe || menor > melhor.menor + 0.3))) melhor = r;
+          if (cabe && menor >= nv.alvo) { melhor = r; break; }
         }
-        const menor = Math.min(...es.map(e => e.size));
+        const { es, cabe, menor, m, caixaW, caixaH } = melhor!;
         g.size = menor; g.cabe = cabe; g.alerta = menor < ALERTA_PT;
         g.esperado = blocos.map(b => [b.v.titulo, ...b.v.paragrafos].join(' ')).join(' ');
         const totalH = es.reduce((a, e) => a + e.d.altura, 0) + sep * (es.length - 1);
-        // vários textos na mesma página: o conjunto fica centrado na altura
-        const folga = lista.length > 1 ? Math.max(0, (caixaH + sep * (es.length - 1) - totalH) / 2) : 0;
-        let yTopo = oy + A - mt - folga;
+        // o texto (ou o conjunto de textos) fica centrado na altura, com o respiro igual em cima e embaixo
+        const folga = Math.max(0, (caixaH + sep * (es.length - 1) - totalH) / 2);
+        let yTopo = oy + A - m - folga;
         es.forEach((e, i) => {
           pc.cor(tm.texto);
-          pc.texto(e.d, x + mt, yTopo, caixaW, blocos[i].rtl);
+          pc.texto(e.d, x + m, yTopo, caixaW, blocos[i].rtl);
           yTopo -= e.d.altura + sep;
           if (i < es.length - 1) { pc.cor(tm.destaque); pc.linha(x + L / 2 - 8 * MM, yTopo + sep / 2, x + L / 2 + 8 * MM, yTopo + sep / 2, 0.4); }
         });

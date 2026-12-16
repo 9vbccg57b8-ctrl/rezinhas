@@ -35,6 +35,6 @@ test('trocar a ordem canônica dos sinais também falha (o arquivo não é norma
 
 test('status revisado sem revisor é recusado', () => {
   const r = carrega('segula.json');
-  r.versoes[0].status = 'revisado';
+  r.versoes[0].status = 'revisado'; r.versoes[0].revisor = null;
   assert.equal(Reza.safeParse(r).success, false);
 });
