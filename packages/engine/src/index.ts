@@ -7,3 +7,4 @@ export * from './pdf.ts';
 export * from './verifica.ts';
 export * from './mensagem.ts';
 export * from './datas.ts';
+export * from './molduras.ts';

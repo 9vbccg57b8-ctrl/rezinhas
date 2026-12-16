@@ -29,9 +29,10 @@ await clica('Casamento'); await clica('Continuar');
 await page.waitForFunction(() => document.querySelector('h1')?.textContent?.includes('rezas'));
 await shot('2_rezas');
 const medidor = await page.$eval('.medidor', e => e.textContent);
-await clica('Continuar'); await page.waitForFunction(() => !document.body.innerText.includes('calculando'), { timeout: 60000 }); await shot('3_tamanho');
-await clica('Continuar'); await page.type('input[placeholder="Ex.: NL"]', 'NL'); await page.waitForFunction(() => document.body.innerText.includes('Assim ficam'), { timeout: 60000 }); await shot('4_visual');
+await clica('Continuar'); await page.waitForFunction(() => document.body.innerText.includes('Assim ficam'), { timeout: 60000 }); await shot('3_estilo');
+if (process.env.MOLDURA) { await clica(process.env.MOLDURA_CAT ?? 'Flores'); await clica(process.env.MOLDURA); await new Promise(r => setTimeout(r, 1500)); await shot('3b_estilo'); }
 await clica('Continuar');
+await page.type('input[placeholder="Ex.: NL"]', 'NL');
 const campos = await page.$$('section .campo');
 await campos[1].type('Nissim e Liat');
 await campos[2].evaluate(e => {
@@ -56,7 +57,7 @@ await clica('Virar'); await new Promise(r => setTimeout(r, 600)); await (await p
 await deslize(0); await new Promise(r => setTimeout(r, 600)); await (await page.$('.cena')).screenshot({ path: '../../out/e2e_6e_aberta_verso.png' });
 await clica('Endireitar');
 const lista = await page.$$eval('.checklist li', ls => ls.map(l => [l.className, l.textContent]));
-const liberado = await page.$eval('button.primario.largo', b => !b.disabled);
+const liberado = await page.$eval('button.grafica', b => !b.disabled);
 const msg = await page.$eval('.mensagem', e => e.textContent);
 
 // página que o QR code abre

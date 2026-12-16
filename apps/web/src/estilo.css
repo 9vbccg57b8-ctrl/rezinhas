@@ -101,3 +101,27 @@ details.abrir[open] { padding-bottom: 12px; }
 .recorte { display: flex; flex-direction: column; gap: 8px; padding: 10px; margin: 8px 0; border: 1px solid #e2d9cb; border-radius: 8px;
   background: repeating-conic-gradient(#f3efe8 0% 25%, #fff 0% 50%) 50% / 16px 16px; }
 .recorte img { max-width: 100%; max-height: 90px; object-fit: contain; align-self: center; }
+
+/* Estilo: temas (chips) e opções do tema (galeria) */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; margin: 4px -2px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--borda); background: var(--papel); color: var(--tinta); font-size: 16px; cursor: pointer; white-space: nowrap; }
+.chip.marcada { background: var(--tinta); border-color: var(--tinta); color: #fff; font-weight: 600; }
+.galeria { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px; }
+@media (max-width: 360px) { .galeria { grid-template-columns: repeat(2, 1fr); } }
+.estilo { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 6px 8px; border-radius: 12px; border: 2px solid transparent; background: var(--papel); box-shadow: 0 0 0 1px var(--borda); cursor: pointer; color: var(--tinta); font-size: 14px; }
+.estilo img, .estilo .mini { width: 100%; height: auto; aspect-ratio: 60 / 125; object-fit: cover; border-radius: 4px; background: #fff; display: block; }
+.estilo.marcada { border-color: var(--destaque); box-shadow: 0 0 0 2px var(--destaque); font-weight: 600; }
+.cor.original { display: grid; place-items: end center; overflow: hidden; }
+.cor.original small { font-size: 9px; color: #fff; background: rgba(0,0,0,.35); width: 100%; text-align: center; padding-bottom: 6px; }
+.cor-exata { margin-top: 8px; padding: 4px 12px 12px; border-radius: var(--raio); background: var(--papel); border: 1px solid var(--borda); }
+.cor-exata h2 { font-size: 15px; }
+
+/* Pronto: conferência e gráficas */
+details.conferido { margin-top: 12px; color: var(--ok); }
+details.conferido summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.graficas { display: grid; gap: 10px; margin-top: 10px; }
+.grafica { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 12px 16px; border-radius: var(--raio); border: 0; background: #1f7a4d; color: #fff; text-align: left; cursor: pointer; }
+.grafica b { font-size: 17px; }
+.grafica small { font-size: 14px; opacity: .9; }
+.grafica:disabled { background: #b9b2a7; cursor: not-allowed; }

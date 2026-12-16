@@ -371,7 +371,7 @@ export function preenche(im: Imagem, m: Uint8Array): Imagem {
 /** Procura um quadrado de papel liso (sem tinta e fora da máscara) e devolve só o grão dele. */
 function amostraGrao(im: Imagem, m: Uint8Array) {
   const pap = estimaPapel(im);
-  let T = 0, melhor: [number, number] | null = null;
+  let T = 0, melhor = null as [number, number] | null;
   // do mais exigente (longe do texto apagado e de qualquer desenho) ao menos exigente
   for (const [div, fr, lim] of [[10, 3, 14], [14, 6, 18], [18, 0, 18]] as const) {
     T = Math.max(32, Math.round(Math.min(im.w, im.h) / div));

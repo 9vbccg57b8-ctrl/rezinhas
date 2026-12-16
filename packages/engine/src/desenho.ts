@@ -15,6 +15,8 @@ export class Pincel {
   constructor(page: PDFPage, ctx: PDFContext, chaves: Map<Fonte, PDFName>) { this.page = page; this.ctx = ctx; this.chaves = chaves; }
   private op(nome: string, ...args: any[]) { this.ops.push(PDFOperator.of(nome as any, args)); }
 
+  /** Operador de caminho cru (m, l, c, h, f, S, q, Q, cm, w, J, j…), para os desenhos das molduras. */
+  bruto(nome: string, ...v: number[]) { this.op(nome, ...v.map(n)); }
   cor(c: RGB) { this.op('rg', n(c[0]), n(c[1]), n(c[2])); this.op('RG', n(c[0]), n(c[1]), n(c[2])); }
   /** Cor de registro (100% nas 4 chapas) para marcas de corte e dobra. */
   registro() { this.op('k', n(1), n(1), n(1), n(1)); this.op('K', n(1), n(1), n(1), n(1)); }

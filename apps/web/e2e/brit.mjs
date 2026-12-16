@@ -19,13 +19,18 @@ for (const formato of ['Livreto', 'Cartão']) {
   await clica('Brit milá'); await clica('Continuar');
   if (formato === 'Livreto') await shot('2_rezas');
   await clica('Continuar');
-  await page.waitForFunction(() => !document.body.innerText.includes('calculando'), { timeout: 60000 });
-  await clica(formato);
-  if (formato === 'Livreto') await shot('3_tamanho');
-  await clica('Continuar'); await clica('Continuar');
-  if (formato === 'Livreto') { const [nomes] = await page.$$('xpath/.//label[contains(., "Nomes")]//input'); await nomes.type('Baby Kattan'); }
+  await page.waitForFunction(() => document.body.innerText.includes('Assim ficam'), { timeout: 60000 });
+  if (formato === 'Livreto') await shot('3_estilo');
   await clica('Continuar');
-  await page.waitForSelector('.checklist', { timeout: 120000 });
+  const [nomes] = await page.$$('xpath/.//label[contains(., "Nomes")]//input'); await nomes.type('Baby Kattan');
+  await clica('Continuar');
+  await page.waitForSelector('.cena img', { timeout: 120000 });
+  if (formato !== 'Livreto') {
+    await (await page.$('xpath/.//summary[contains(., "Tamanho")]')).click();
+    await page.waitForFunction(() => !document.body.innerText.includes('calculando'), { timeout: 60000 });
+    await clica(formato); await new Promise(r => setTimeout(r, 500));
+  }
+  await page.waitForSelector('.checklist li', { timeout: 120000 });
   await page.waitForSelector('.cena img', { timeout: 60000 }); await new Promise(r => setTimeout(r, 1200));
   await shot('6_' + formato.toLowerCase());
   const t = await texto();

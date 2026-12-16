@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FORMATOS, medidas, formato as getFormato, formatosDo } from '@rezinhas/engine/formatos.ts';
 import { TEMAS } from '@rezinhas/engine/temas.ts';
+import { MOLDURAS, CATEGORIAS } from '@rezinhas/engine/molduras.ts';
+import { GRAFICAS, type Grafica } from './graficas.ts';
 import { dataHebraica, dataCivil } from '@rezinhas/engine/datas.ts';
 import type { Projeto } from '@rezinhas/engine/pdf.ts';
-import { useProjeto, paineis, produtoDe, type EstadoProjeto } from './estado.ts';
+import { useProjeto, paineis, produtoDe, usaMoldura, usaConvite, type EstadoProjeto } from './estado.ts';
 import { EVENTOS, rezasDoEvento, nomeNaTela, emRevisao } from './catalogo.ts';
 import type { RespostaWorker, PedidoWorker, ImagemRGBA } from './gerador.worker.ts';
 import { Previa } from './Previa.tsx';
@@ -11,7 +13,7 @@ import { Sanfona3D, PainelAPainel, recortaPaineis, type Paineis } from './Sanfon
 import * as pdfjs from 'pdfjs-dist';
 import { Ler } from './Ler.tsx';
 
-const PASSOS = ['Evento', 'Rezas', 'Tamanho', 'Visual', 'Capas', 'Baixar'];
+const PASSOS = ['Evento', 'Rezas', 'Estilo', 'Capa', 'Pronto'];
 const COMBOS: Array<{ id: string; rotulo: string; idiomas: string[] }> = [
   { id: 'he+pt', rotulo: 'Hebraico e português', idiomas: ['pt', 'he'] },
   { id: 'he+es', rotulo: 'Hebraico e espanhol', idiomas: ['es', 'he'] },
@@ -38,7 +40,7 @@ function Wizard() {
   const { s, muda, recomeca } = useProjeto();
   const vai = (p: number) => { muda({ passo: Math.max(0, Math.min(PASSOS.length - 1, p)) }); scrollTo(0, 0); };
   const evento = EVENTOS.find(e => e.id === s.evento);
-  const podeSeguir = [!evento?.pendentes, s.rezas.length > 0 && s.idiomas.length > 0, true, true, produtoDe(s) === 'cartao' || !!s.nomeImagem || s.capa.nomes.trim().length > 0, true][s.passo];
+  const podeSeguir = [!evento?.pendentes, s.rezas.length > 0 && s.idiomas.length > 0, s.categoria !== 'convite' || !!s.imagemFundo, produtoDe(s) === 'cartao' || !!s.nomeImagem || s.capa.nomes.trim().length > 0, true][s.passo];
   const [apagar, setApagar] = useState(false);
   return (
     <div className="app">
@@ -51,10 +53,9 @@ function Wizard() {
       <main>
         {s.passo === 0 && <PassoEvento s={s} muda={muda} />}
         {s.passo === 1 && <PassoRezas s={s} muda={muda} />}
-        {s.passo === 2 && <PassoTamanho s={s} muda={muda} />}
-        {s.passo === 3 && <PassoVisual s={s} muda={muda} />}
-        {s.passo === 4 && <PassoCapas s={s} muda={muda} />}
-        {s.passo === 5 && <PassoBaixar s={s} muda={muda} />}
+        {s.passo === 2 && <PassoEstilo s={s} muda={muda} />}
+        {s.passo === 3 && <PassoCapas s={s} muda={muda} />}
+        {s.passo === 4 && <PassoBaixar s={s} muda={muda} />}
       </main>
       <nav className="rodape">
         {s.passo > 0 ? <button className="secundario" onClick={() => vai(s.passo - 1)}>Voltar</button> : <button className="secundario" onClick={() => { if (apagar) { recomeca(); setApagar(false); } else { setApagar(true); setTimeout(() => setApagar(false), 4000); } }}>{apagar ? 'Toque de novo para apagar' : 'Recomeçar'}</button>}
@@ -74,7 +75,7 @@ function PassoEvento({ s, muda }: P) {
       <div className="opcoes">
         {EVENTOS.map(e => (
           <button key={e.id} className={'opcao' + (s.evento === e.id ? ' marcada' : '')} disabled={!e.disponivel}
-            onClick={() => muda({ evento: e.id, rezas: rezasDoEvento(e.id).map(r => r.id), capa: { ...s.capa, evento: e.nome }, ...(e.produtos.includes(produtoDe(s)) ? {} : { formato: e.formatoPadrao, montagem: 'A' as const }) })}>
+            onClick={() => muda({ evento: e.id, rezas: rezasDoEvento(e.id).map(r => r.id), capa: { ...s.capa, evento: e.nome }, ...(s.evento !== e.id && s.categoria !== 'convite' ? (e.id === 'brit-mila' ? { categoria: 'azul', moldura: 'flores-azuis' } : { categoria: 'flores', moldura: 'rosas-blush' }) : {}), ...(e.produtos.includes(produtoDe(s)) ? {} : { formato: e.formatoPadrao, montagem: 'A' as const }) })}>
             <span>{e.nome}{!e.disponivel ? <small>em breve</small> : e.produto && <small>{e.produto}</small>}</span>
           </button>
         ))}
@@ -142,14 +143,13 @@ const TXT_FORMATO: Record<string, string> = {
 function PassoTamanho({ s, muda }: P) {
   const ev = EVENTOS.find(e => e.id === s.evento);
   const lista = (ev?.produtos ?? ['sanfona']).flatMap(pr => formatosDo(pr));
-  const projeto = useMemo(() => paraProjeto(s), [s.rezas, s.idiomas, s.montagem, s.tema]);
+  const projeto = useMemo(() => paraProjeto(s), [s.rezas, s.idiomas, s.montagem, s.tema, s.categoria, s.moldura, s.imagemFundo]);
   const [med, setMed] = useState<RespostaWorker['medicoes'] | null>(null);
   useEffect(() => { let vivo = true; setMed(null); mede(projeto, lista.map(f => f.id)).then(r => vivo && setMed(r.medicoes ?? [])); return () => { vivo = false; }; }, [projeto, s.evento]);
   const nomeId: Record<string, string> = { he: 'hebraico', pt: 'português', es: 'espanhol' };
   const maior = med?.length ? Math.max(...med.map(m => Math.min(...Object.values(m.menor)))) : 0;
   return (
-    <section>
-      <h1>Qual tamanho?</h1>
+    <div>
       <p className="ajuda">A letra se ajusta sozinha para as rezas caberem. Quanto maior o tamanho, maior a letra.</p>
       <div className="opcoes">
         {lista.map(f => {
@@ -172,7 +172,7 @@ function PassoTamanho({ s, muda }: P) {
         })}
       </div>
       <p className="ajuda">{produtoDe(s) === 'sanfona' ? 'Recomendamos a compacta: é o tamanho que já foi impresso e aprovado, e cabe em qualquer gráfica.' : 'Recomendamos o livreto: é o formato que já foi usado em brit milá, com o Tehilim por dentro.'}</p>
-    </section>
+    </div>
   );
 }
 
@@ -236,25 +236,96 @@ function paraB64(im: ImagemRGBA, tipo: 'image/jpeg' | 'image/png'): string {
   return cv.toDataURL(tipo, 0.92).split(',')[1];
 }
 
-function PassoVisual({ s, muda }: P) {
-  const arquivo = useRef<HTMLInputElement>(null);
+const ORDEM_CATEGORIAS: Record<string, string[]> = {
+  'brit-mila': ['azul', 'folhas', 'neutro', 'flores', 'colorido'],
+  casamento: ['flores', 'folhas', 'colorido', 'neutro', 'azul'],
+};
+const BASE = import.meta.env.BASE_URL;
+
+function PassoEstilo({ s, muda }: P) {
+  const ordem = ORDEM_CATEGORIAS[s.evento] ?? ORDEM_CATEGORIAS.casamento;
+  const grupos = [...ordem.map(id => CATEGORIAS.find(c => c.id === id)!), { id: 'simples', nome: 'Simples', descricao: 'Sem flores: só uma linha fina e um enfeite pequeno' }, { id: 'convite', nome: 'Meu convite', descricao: 'Use a arte do seu convite: tiramos o texto e guardamos os desenhos' }];
+  const atual = grupos.find(g => g.id === s.categoria) ?? grupos[0];
+  const lista = MOLDURAS.filter(m => m.categoria === atual.id);
+  const escolheGrupo = (id: string) => {
+    if (id === 'simples' || id === 'convite') { muda({ categoria: id, destaque: null, corTexto: null, corFundo: null }); return; }
+    const ms = MOLDURAS.filter(m => m.categoria === id);
+    muda({ categoria: id, moldura: ms.some(m => m.id === s.moldura) ? s.moldura : ms[0].id, destaque: null, corTexto: null, corFundo: null, semFundo: false });
+  };
+  return (
+    <section>
+      <h1>Escolha o estilo</h1>
+      <div className="chips" role="tablist" aria-label="Temas">
+        {grupos.map(g => <button key={g.id} role="tab" aria-selected={g.id === atual.id} className={'chip' + (g.id === atual.id ? ' marcada' : '')} onClick={() => escolheGrupo(g.id)}>{g.nome}</button>)}
+      </div>
+      <p className="ajuda">{atual.descricao}.</p>
+      {lista.length > 0 && <div className="galeria">
+        {lista.map(m => (
+          <button key={m.id} className={'estilo' + (s.moldura === m.id ? ' marcada' : '')} onClick={() => muda({ moldura: m.id, destaque: null, corTexto: null, corFundo: null, semFundo: false })} aria-pressed={s.moldura === m.id}>
+            <img src={`${BASE}molduras/${m.id}.jpg`} alt="" loading="lazy" />
+            <span>{m.nome}</span>
+          </button>
+        ))}
+      </div>}
+      {atual.id === 'simples' && <div className="galeria">
+        {TEMAS.map(t => (
+          <button key={t.id} className={'estilo' + (s.tema === t.id ? ' marcada' : '')} onClick={() => muda({ tema: t.id, destaque: null, corTexto: null, corFundo: null })} aria-pressed={s.tema === t.id}>
+            <MiniTema t={t} />
+            <span>{t.nome}</span>
+          </button>
+        ))}
+      </div>}
+      {atual.id === 'convite' && <BlocoConvite s={s} muda={muda} />}
+      {(atual.id !== 'convite' || s.imagemFundo) && <PreviaRapida s={s} />}
+      <Cores s={s} muda={muda} />
+    </section>
+  );
+}
+
+/** Cores: bolinhas prontas; o código exato só aparece se a pessoa marcar a caixinha. */
+function Cores({ s, muda }: P) {
+  const mold = usaMoldura(s) ? MOLDURAS.find(m => m.id === s.moldura) : null;
+  const tm = TEMAS.find(t => t.id === s.tema)!;
+  const padrao = { destaque: mold ? mold.paleta.destaque : hexDe(tm.destaque), texto: mold ? mold.paleta.texto : hexDe(tm.texto), fundo: mold ? mold.paleta.fundo ?? '#ffffff' : hexDe(tm.fundo) };
+  const corTexto = s.corTexto ?? padrao.texto;
+  const corFundo = s.semFundo ? '#ffffff' : s.corFundo ?? (mold?.paleta.cartao ?? padrao.fundo);
+  const baixoContraste = contraste(corTexto, corFundo) < 4.5;
+  const atual = s.destaque ?? padrao.destaque;
+  return (
+    <div className="campo-cor">
+      <h2>Cor das flores e detalhes</h2>
+      <div className="cores">
+        <button aria-label="cores originais" className={'cor original' + (!s.destaque ? ' marcada' : '')} style={{ background: padrao.destaque }} onClick={() => muda({ destaque: null })}><small>original</small></button>
+        {CORES.filter(c => c !== padrao.destaque.toLowerCase()).map(c => <button key={c} aria-label={`cor ${c}`} className={'cor' + (atual.toLowerCase() === c ? ' marcada' : '')} style={{ background: c }} onClick={() => muda({ destaque: c })} />)}
+      </div>
+      <label className="item">
+        <input type="checkbox" checked={s.corExata} onChange={e => muda({ corExata: e.target.checked })} />
+        <span>Escolher cor exata <small>(pelo código da cor, para combinar com o convite)</small></span>
+      </label>
+      {s.corExata && <div className="cor-exata">
+        <CampoCor rotulo="Flores e detalhes" valor={s.destaque} padrao={padrao.destaque} muda={c => muda({ destaque: c })} />
+        <CampoCor rotulo="Letra" valor={s.corTexto} padrao={padrao.texto} muda={c => muda({ corTexto: c })} />
+        <CampoCor rotulo="Fundo" valor={s.semFundo ? null : s.corFundo} padrao={padrao.fundo} muda={c => muda({ corFundo: c, semFundo: false })} />
+        <label className="item">
+          <input type="checkbox" checked={s.semFundo} onChange={e => muda({ semFundo: e.target.checked })} />
+          <span>Sem cor de fundo <small>(melhor para impressão digital)</small></span>
+        </label>
+      </div>}
+      {baixoContraste && <p className="erro">A letra e o fundo estão com pouco contraste. Pode ficar difícil de ler.</p>}
+    </div>
+  );
+}
+
+function BlocoConvite({ s, muda }: P) {
   const arqFundo = useRef<HTMLInputElement>(null);
   const [erro, setErro] = useState('');
   const [analisando, setAnalisando] = useState(false);
-  const tm = TEMAS.find(t => t.id === s.tema)!;
   const sanfona = produtoDe(s) === 'sanfona';
-  const sobe = async (f: File) => {
-    setErro('');
-    if (f.type !== 'image/png') { setErro('Para o monograma, use uma imagem PNG.'); return; }
-    if (f.size > 5 * 1024 * 1024) { setErro('A imagem do monograma precisa ter até 5 MB.'); return; }
-    const im = await lerImagem(f);
-    muda({ monograma: { tipo: 'imagem', pngBase64: im.b64 } });
-  };
   const sobeFundo = async (f: File) => {
     setErro('');
     const tipo = f.type === 'image/png' ? 'png' : f.type === 'image/jpeg' ? 'jpg' : null;
-    if (!tipo) { setErro('Para o fundo, use uma imagem PNG ou JPG.'); return; }
-    if (f.size > 8 * 1024 * 1024) { setErro('A imagem de fundo precisa ter até 8 MB.'); return; }
+    if (!tipo) { setErro('Use uma imagem PNG ou JPG.'); return; }
+    if (f.size > 8 * 1024 * 1024) { setErro('A imagem precisa ter até 8 MB.'); return; }
     try {
       const im = await lerImagem(f);
       setAnalisando(true);
@@ -272,44 +343,21 @@ function PassoVisual({ s, muda }: P) {
       } else muda({ imagemFundo: { ...im, tipo, modo: s.imagemFundo?.modo === 'inteira' ? 'inteira' : 'painel' }, convite: null, nomeImagem: null });
     } catch (e: any) { setAnalisando(false); setErro(e.message); }
   };
-  const corTexto = s.corTexto ?? hexDe(tm.texto);
-  const corFundo = s.semFundo ? '#ffffff' : s.corFundo ?? hexDe(tm.fundo);
-  const baixoContraste = contraste(corTexto, corFundo) < 4.5;
   return (
-    <section>
-      <h1>Como vai ficar?</h1>
-      <h2>Estilo</h2>
-      <div className="opcoes">
-        {TEMAS.map(t => (
-          <button key={t.id} className={'opcao' + (s.tema === t.id ? ' marcada' : '')} onClick={() => muda({ tema: t.id, destaque: null, corTexto: null, corFundo: null })}>
-            <MiniTema t={t} />
-            <span>{t.nome}<small>{DESCR_TEMA[t.id]}</small></span>
-          </button>
-        ))}
-      </div>
-      <PreviaRapida s={s} />
-      <CampoCor rotulo="Cor dos detalhes" valor={s.destaque} padrao={hexDe(tm.destaque)} presets={CORES} muda={c => muda({ destaque: c })} />
-      <CampoCor rotulo="Cor da letra" valor={s.corTexto} padrao={hexDe(tm.texto)} presets={['#2a2622', '#1f2a33', '#3b3433']} muda={c => muda({ corTexto: c })} />
-      <CampoCor rotulo="Cor do fundo" valor={s.semFundo ? null : s.corFundo} padrao={hexDe(tm.fundo)} presets={['#ffffff', '#fbf7f2', '#f4efe6']} muda={c => muda({ corFundo: c, semFundo: false })} />
-      <label className="item">
-        <input type="checkbox" checked={s.semFundo} onChange={e => muda({ semFundo: e.target.checked })} />
-        <span>Sem cor de fundo <small>(melhor para impressão digital)</small></span>
-      </label>
-      {baixoContraste && <p className="erro">A letra e o fundo estão com pouco contraste. Pode ficar difícil de ler.</p>}
-
-      <h2>Usar o seu convite (opcional)</h2>
-      <p className="ajuda">Envie a imagem do convite (PNG ou JPG). Nós tiramos o texto, guardamos os desenhos e encaixamos no tamanho da rezinha, com a reza no espaço livre do meio. Também serve outra arte de fundo.</p>
+    <div className="bloco-convite">
       {analisando && <p className="ajuda"><b>Lendo o convite…</b> leva alguns segundos.</p>}
       {s.imagemFundo && !analisando ? <>
         {s.imagemFundo.modo === 'convite' && s.imagemFundo.limpaB64 && <div className="convite-previa">
           <img src={'data:image/jpeg;base64,' + s.imagemFundo.limpaB64} alt="Convite sem o texto" />
           <small>Assim ficou o convite sem o texto. Confira se não sobrou nenhuma letra e se nenhum desenho sumiu.</small>
         </div>}
+        <details className="abrir"><summary>Como usar a imagem</summary>
         <div className="opcoes compactas">
           {s.imagemFundo.limpaB64 && <button className={'opcao' + (s.imagemFundo.modo === 'convite' ? ' marcada' : '')} onClick={() => muda({ imagemFundo: { ...s.imagemFundo!, modo: 'convite' } })}><span>Só os desenhos<small>tiramos o texto do convite</small></span></button>}
           <button className={'opcao' + (s.imagemFundo.modo === 'painel' ? ' marcada' : '')} onClick={() => muda({ imagemFundo: { ...s.imagemFundo!, modo: 'painel' } })}><span>Imagem como está<small>em cada {sanfona ? 'painel' : 'página'}</small></span></button>
           {sanfona && <button className={'opcao' + (s.imagemFundo.modo === 'inteira' ? ' marcada' : '')} onClick={() => muda({ imagemFundo: { ...s.imagemFundo!, modo: 'inteira' } })}><span>Na sanfona inteira<small>uma imagem só, aberta</small></span></button>}
         </div>
+        </details>
         {s.convite && s.convite.candidatos.length > 0 && produtoDe(s) !== 'cartao' && <>
           <h2>Da arte do convite para a capa</h2>
           {s.convite.candidatos.map((k, i) => {
@@ -326,28 +374,41 @@ function PassoVisual({ s, muda }: P) {
             );
           })}
         </>}
-        <p className="ajuda">Imagem de {s.imagemFundo.largura} × {s.imagemFundo.altura} pixels. Fica só neste aparelho.</p>
         <div className="opcoes compactas">
           <button className="secundario" onClick={() => arqFundo.current?.click()}>Trocar imagem</button>
           <button className="secundario" onClick={() => muda({ imagemFundo: null, convite: null, nomeImagem: null })}>Tirar imagem</button>
         </div>
-      </> : !analisando && <button className="secundario largo" onClick={() => arqFundo.current?.click()}>Enviar convite ou imagem</button>}
+        <p className="ajuda">A imagem fica só neste aparelho.</p>
+      </> : !analisando && <button className="primario largo" onClick={() => arqFundo.current?.click()}>Enviar convite (PNG ou JPG)</button>}
       <input ref={arqFundo} type="file" accept="image/png,image/jpeg" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; f && sobeFundo(f); }} />
-
-      {sanfona && <>
-      <h2>Monograma (capa da frente)</h2>
-      <div className="opcoes compactas">
-        <button className={'opcao' + (s.monograma.tipo === 'iniciais' ? ' marcada' : '')} onClick={() => muda({ monograma: { tipo: 'iniciais', texto: s.monograma.tipo === 'iniciais' ? s.monograma.texto : '' } })}>Iniciais</button>
-        <button className={'opcao' + (s.monograma.tipo === 'imagem' ? ' marcada' : '')} onClick={() => arquivo.current?.click()}>Enviar imagem</button>
-      </div>
-      <input ref={arquivo} type="file" accept="image/png" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; f && sobe(f); }} />
-      {s.monograma.tipo === 'iniciais'
-        ? <input className="campo" maxLength={4} placeholder="Ex.: NL" value={s.monograma.texto} onChange={e => muda({ monograma: { tipo: 'iniciais', texto: e.target.value } })} />
-        : <p className="ajuda">Imagem enviada. Ela fica só neste aparelho. Use uma imagem sua ou que você tenha permissão de usar.</p>}
-      </>}
       {erro && <p className="erro">{erro}</p>}
-    </section>
+    </div>
   );
+}
+
+/** Monograma da capa da frente (só na sanfona). */
+function Monograma({ s, muda }: P) {
+  const arquivo = useRef<HTMLInputElement>(null);
+  const [erro, setErro] = useState('');
+  const sobe = async (f: File) => {
+    setErro('');
+    if (f.type !== 'image/png') { setErro('Para o monograma, use uma imagem PNG.'); return; }
+    if (f.size > 5 * 1024 * 1024) { setErro('A imagem do monograma precisa ter até 5 MB.'); return; }
+    const im = await lerImagem(f);
+    muda({ monograma: { tipo: 'imagem', pngBase64: im.b64 } });
+  };
+  return <>
+    <h2>Monograma <small>(capa da frente)</small></h2>
+    <div className="opcoes compactas">
+      <button className={'opcao' + (s.monograma.tipo === 'iniciais' ? ' marcada' : '')} onClick={() => muda({ monograma: { tipo: 'iniciais', texto: s.monograma.tipo === 'iniciais' ? s.monograma.texto : '' } })}>Iniciais</button>
+      <button className={'opcao' + (s.monograma.tipo === 'imagem' ? ' marcada' : '')} onClick={() => arquivo.current?.click()}>Enviar imagem</button>
+    </div>
+    <input ref={arquivo} type="file" accept="image/png" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; f && sobe(f); }} />
+    {s.monograma.tipo === 'iniciais'
+      ? <input className="campo" maxLength={4} placeholder="Ex.: NL" value={s.monograma.texto} onChange={e => muda({ monograma: { tipo: 'iniciais', texto: e.target.value } })} />
+      : <p className="ajuda">Imagem enviada. Ela fica só neste aparelho. Use uma imagem sua ou que você tenha permissão de usar.</p>}
+    {erro && <p className="erro">{erro}</p>}
+  </>;
 }
 
 /** Desenho pequeno do estilo: moldura, ornamento e fundo de cada tema. */
@@ -369,7 +430,7 @@ function MiniTema({ t }: { t: (typeof TEMAS)[number] }) {
 
 /** Prévia real (do próprio PDF) dos 2 primeiros painéis, para ver o efeito do estilo e das cores. */
 function PreviaRapida({ s }: { s: EstadoProjeto }) {
-  const projeto = useMemo(() => paraProjeto(s), [s.rezas, s.idiomas, s.montagem, s.formato, s.tema, s.destaque, s.corTexto, s.corFundo, s.semFundo, s.monograma, s.imagemFundo, s.nomeImagem]);
+  const projeto = useMemo(() => paraProjeto(s), [s.rezas, s.idiomas, s.montagem, s.formato, s.tema, s.categoria, s.moldura, s.destaque, s.corTexto, s.corFundo, s.semFundo, s.monograma, s.imagemFundo, s.nomeImagem]);
   const tela = useRef<HTMLCanvasElement>(null);
   const [estado, setEstado] = useState('Montando a prévia…');
   useEffect(() => {
@@ -397,7 +458,7 @@ function PreviaRapida({ s }: { s: EstadoProjeto }) {
   return (
     <div className="previa-rapida">
       <canvas ref={tela} style={{ width: '100%', opacity: estado ? 0.4 : 1 }} />
-      <small>{estado || 'Assim ficam os primeiros painéis, já com o seu estilo.'}</small>
+      <small>{estado || 'Assim ficam as primeiras páginas, já com as suas rezas.'}</small>
     </div>
   );
 }
@@ -430,6 +491,7 @@ function PassoCapas({ s, muda }: P) {
         <label className="item"><input type="checkbox" checked={c.mostrarHebraica} onChange={e => set({ mostrarHebraica: e.target.checked })} /><span>Mostrar a data hebraica: <b>{heb}</b></span></label>
       </>}
       <label className="rotulo">Frase (opcional)<input className="campo" maxLength={60} value={c.frase} onChange={e => set({ frase: e.target.value })} /></label>
+      {produtoDe(s) === 'sanfona' && <Monograma s={s} muda={muda} />}
       <label className="item">
         <input type="checkbox" checked={s.qr} onChange={e => muda({ qr: e.target.checked })} />
         <span>QR code na capa <small>(o convidado lê no celular e vê as rezas)</small></span>
@@ -450,8 +512,10 @@ export function paraProjeto(s: EstadoProjeto): Projeto {
     rezas: s.rezas, idiomas: s.idiomas, montagem: s.idiomas.length === 2 ? s.montagem : 'A', formato: s.formato, tema: s.tema,
     cores: { ...(s.destaque ? { destaque: s.destaque } : {}), ...(s.corTexto ? { texto: s.corTexto } : {}), ...(s.semFundo ? { fundo: null } : s.corFundo ? { fundo: s.corFundo } : {}) },
     // no estilo do convite: hebraico firme (Liberation Serif, com te'amim) e tradução em Poppins, como nos livretos feitos à mão
-    fontes: s.imagemFundo?.modo === 'convite' ? { hebraico: 'Liberation Serif', corpo: 'Poppins', titulo: 'Poppins', capa: 'Poppins' } : undefined,
-    imagemFundo: !s.imagemFundo ? undefined
+    // nas molduras prontas também (letra firme, aprovada pela Tally no estilo do convite)
+    fontes: (usaConvite(s) && s.imagemFundo!.modo === 'convite') || usaMoldura(s) ? { hebraico: 'Liberation Serif', corpo: 'Poppins', titulo: 'Poppins', capa: 'Poppins' } : undefined,
+    moldura: usaMoldura(s) ? s.moldura! : undefined,
+    imagemFundo: !usaConvite(s) || !s.imagemFundo ? undefined
       : s.imagemFundo.modo === 'convite' && s.imagemFundo.limpaB64 ? { bytes: b64(s.imagemFundo.limpaB64), tipo: 'jpg', modo: 'convite' }
       : { bytes: b64(s.imagemFundo.b64), tipo: s.imagemFundo.tipo, modo: s.imagemFundo.modo === 'convite' ? 'painel' : s.imagemFundo.modo },
     capa: {
@@ -488,48 +552,80 @@ function pede(pedido: PedidoWorker): Promise<RespostaWorker> {
 function PassoBaixar({ s, muda }: P) {
   const [r, setR] = useState<RespostaWorker | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [dica, setDica] = useState('');
   const [pn, setPn] = useState<Paineis | null>(null);
-  const projeto = useMemo(() => paraProjeto(s), [s.rezas, s.idiomas, s.montagem, s.formato, s.tema, s.destaque, s.corTexto, s.corFundo, s.semFundo, s.monograma, s.imagemFundo, s.nomeImagem, s.capa, s.qr]);
+  const projeto = useMemo(() => paraProjeto(s), [s.rezas, s.idiomas, s.montagem, s.formato, s.tema, s.categoria, s.moldura, s.destaque, s.corTexto, s.corFundo, s.semFundo, s.monograma, s.imagemFundo, s.nomeImagem, s.capa, s.qr]);
   useEffect(() => { let vivo = true; setR(null); setPn(null); gera(projeto, s.quantidade).then(x => { if (!vivo) return; setR(x); if (x.ok) recortaPaineis(x.pdf!, x.geometria!).then(p => vivo && setPn(p)); }); return () => { vivo = false; }; }, [projeto]);
   useEffect(() => { if (r?.ok) gera(projeto, s.quantidade, false).then(x => x.ok && setR(v => v && { ...v, mensagem: x.mensagem })); }, [s.quantidade]);
-  const aprovado = r?.ok && r.verificacoes?.every(v => v.ok);
+  const aprovado = !!(r?.ok && r.verificacoes?.every(v => v.ok));
+  const fmt = getFormato(s.formato);
+  const nome = `rezinhas-${(s.capa.nomes || 'projeto').normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()}.pdf`;
+  const blob = () => new Blob([r!.pdf! as BlobPart], { type: 'application/pdf' });
   const baixa = async () => {
-    const nome = `sanfona-rezas-${(s.capa.nomes || 'projeto').normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()}.pdf`;
-    const blob = new Blob([r!.pdf! as BlobPart], { type: 'application/pdf' });
     // Dentro da página de teste do Claude, o download passa pela capacidade "downloads".
     const cl = (window as any).claude;
     if (cl?.use) {
       try {
         const d = await cl.use('downloads');
-        if (d) { await d.save({ filename: nome, data: blob }); return; }
+        if (d) { await d.save({ filename: nome, data: blob() }); return; }
       } catch { /* cai no download normal */ }
     }
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(blob());
     const a = document.createElement('a');
     a.href = url; a.download = nome;
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
+  // Pedir orçamento: no celular, abre o compartilhar com o PDF e a mensagem (a pessoa escolhe o WhatsApp e a gráfica).
+  // Onde não dá para compartilhar arquivo, baixa o PDF e abre o WhatsApp só com a mensagem.
+  const cota = async (g: Grafica) => {
+    setDica('');
+    const texto = `Olá, ${g.nome}! ${r!.mensagem!.replace(/^Olá!\s*/, '')}`;
+    const arquivo = new File([blob()], nome, { type: 'application/pdf' });
+    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+    if (nav.canShare?.({ files: [arquivo] })) {
+      try { await nav.share({ files: [arquivo], text: texto }); return; }
+      catch (e: any) { if (e?.name === 'AbortError') return; }
+    }
+    await baixa();
+    try { await navigator.clipboard.writeText(texto); } catch { /* sem permissão: a mensagem segue no link */ }
+    window.open(`https://wa.me/${g.whatsapp ?? ''}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+    setDica('O PDF foi baixado. No WhatsApp, toque no clipe 📎 e anexe o arquivo antes de enviar.');
+  };
+  const falhas = r?.verificacoes?.filter(v => !v.ok) ?? [];
   return (
     <section>
-      <h1>Confira e baixe</h1>
+      <h1>Pronto! Confira</h1>
       {!r && <p className="ajuda">Montando o arquivo…</p>}
       {r && !r.ok && <p className="erro">Não deu para montar: {r.erro}</p>}
       {r?.ok && <>
         {pn ? <Sanfona3D p={pn} livreto={produtoDe(s) === 'livreto'} /> : <p className="ajuda">Montando a prévia em 3D…</p>}
-        {pn && <details className="abrir"><summary>Ver painel por painel</summary><PainelAPainel p={pn} /></details>}
-        <details className="abrir"><summary>Ver o arquivo da gráfica (frente e verso)</summary><Previa pdf={r.pdf!} /></details>
-        <ul className="checklist">
-          {r.verificacoes!.map(v => <li key={v.n} className={v.ok ? 'ok' : 'falha'}>{v.ok ? '✓' : '✗'} {v.titulo}{v.detalhes.map((d, i) => <small key={i}>{d}</small>)}</li>)}
-        </ul>
-        {r.avisos?.map((a, i) => <p key={i} className="ajuda">{a}</p>)}
+        <details className="abrir"><summary>Tamanho: {fmt.rotulo.split(':')[0]} ({(fmt.painelL / 10).toLocaleString('pt-BR')} × {(fmt.painelA / 10).toLocaleString('pt-BR')} cm) · trocar</summary><PassoTamanho s={s} muda={muda} /></details>
+        {pn && <details className="abrir"><summary>Ver página por página</summary><PainelAPainel p={pn} /></details>}
+        {aprovado
+          ? <details className="conferido"><summary>✓ Conferido letra por letra</summary><ul className="checklist">{r.verificacoes!.map(v => <li key={v.n} className="ok">✓ {v.titulo}{v.detalhes.map((d, i) => <small key={i}>{d}</small>)}</li>)}</ul></details>
+          : <ul className="checklist">{falhas.map(v => <li key={v.n} className="falha">✗ {v.titulo}{v.detalhes.map((d, i) => <small key={i}>{d}</small>)}</li>)}</ul>}
+        {r.avisos?.filter(a => !a.startsWith('Entrou um painel')).map((a, i) => <p key={i} className="ajuda">{a}</p>)}
         <AvisoRevisao s={s} />
-        <p className="aviso">Confira os nomes e as datas antes de imprimir, e peça à gráfica uma prova impressa e dobrada.</p>
-        <button className="primario largo" disabled={!aprovado} onClick={baixa}>Baixar PDF para a gráfica</button>
-        {!aprovado && <p className="erro">O download fica bloqueado enquanto alguma conferência falhar.</p>}
-        <h2>Mensagem para a gráfica</h2>
-        <label className="rotulo">Quantidade<input className="campo" type="number" min={1} value={s.quantidade} onChange={e => muda({ quantidade: Math.max(1, Number(e.target.value) || 1) })} /></label>
-        <pre className="mensagem">{r.mensagem}</pre>
-        <button className="secundario largo" onClick={async () => { try { await navigator.clipboard.writeText(r.mensagem!); } catch { return; } setCopiado(true); setTimeout(() => setCopiado(false), 2000); }}>{copiado ? 'Copiada!' : 'Copiar mensagem'}</button>
+        <p className="aviso">Confira os nomes e as datas, e peça à gráfica uma prova impressa e dobrada antes da tiragem.</p>
+        {!aprovado && <p className="erro">O pedido fica bloqueado enquanto alguma conferência falhar.</p>}
+
+        <h2>Pedir orçamento</h2>
+        <label className="rotulo">Quantidade<input className="campo" type="number" min={1} inputMode="numeric" value={s.quantidade} onChange={e => muda({ quantidade: Math.max(1, Number(e.target.value) || 1) })} /></label>
+        <div className="graficas">
+          {GRAFICAS.map(g => (
+            <button key={g.id} className="grafica" disabled={!aprovado} onClick={() => cota(g)}>
+              <b>Cotar com {g.nome}</b>
+              <small>{g.preco} · {g.prazo}</small>
+            </button>
+          ))}
+        </div>
+        <p className="ajuda">Abre o WhatsApp com a mensagem pronta e o PDF para você mandar.</p>
+        {dica && <p className="aviso">{dica}</p>}
+        <div className="opcoes compactas">
+          <button className="secundario" disabled={!aprovado} onClick={baixa}>Baixar PDF</button>
+          <button className="secundario" onClick={async () => { try { await navigator.clipboard.writeText(r.mensagem!); } catch { return; } setCopiado(true); setTimeout(() => setCopiado(false), 2000); }}>{copiado ? 'Copiada!' : 'Copiar mensagem'}</button>
+        </div>
+        <details className="abrir"><summary>Ver a mensagem e o arquivo da gráfica</summary><pre className="mensagem">{r.mensagem}</pre><Previa pdf={r.pdf!} /></details>
         {s.qr && <p className="ajuda">O QR code abre: <a href={linkLeitura(s)} target="_blank" rel="noreferrer">a página das rezas</a>.</p>}
       </>}
     </section>

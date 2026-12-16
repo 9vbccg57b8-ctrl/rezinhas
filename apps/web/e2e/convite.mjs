@@ -16,24 +16,27 @@ const clica = async t => { const [b] = await page.$$(`xpath/.//button[contains(.
 const shot = n => page.screenshot({ path: `../../out/e2e_${pref}_${n}.png`, fullPage: true });
 const casamento = process.env.EVENTO === 'casamento';
 await clica(casamento ? 'Casamento' : 'Brit milá'); await clica('Continuar'); await clica('Continuar');
-await page.waitForFunction(() => !document.body.innerText.includes('calculando'), { timeout: 60000 });
-if (!casamento) await clica('Livreto');
-if (process.env.TAMANHO) await clica(process.env.TAMANHO);
-await clica('Continuar');
+await clica('Meu convite');
 const [fundo] = await page.$$('input[type=file]');
 const t0 = Date.now();
 await fundo.uploadFile(arq);
-await page.waitForFunction(() => document.body.innerText.includes('Só os desenhos') || document.body.innerText.includes('Imagem como está'), { timeout: 120000 });
+await page.waitForFunction(() => document.body.innerText.includes('Trocar imagem'), { timeout: 120000 });
 const msAnalise = Date.now() - t0;
-const ehConvite = await page.evaluate(() => document.body.innerText.includes('Só os desenhos'));
+const ehConvite = !!(await page.$('.convite-previa'));
 if (ehConvite) await clica(casamento ? 'Usar como monograma' : 'Usar na capa');
 await new Promise(r => setTimeout(r, 4000));
 await shot('4_visual');
 await clica('Continuar');
 if (casamento) { const [nomes] = await page.$$('xpath/.//label[contains(., "Nomes")]//input'); await nomes.type('Michelle e Rafael'); }
 await shot('5_capa'); await clica('Continuar');
-await page.waitForSelector('.checklist', { timeout: 180000 });
-await page.waitForSelector('.cena img', { timeout: 60000 }); await new Promise(r => setTimeout(r, 1200));
+await page.waitForSelector('.cena img', { timeout: 180000 });
+if (process.env.TAMANHO) {
+  await (await page.$('xpath/.//summary[contains(., "Tamanho")]')).click();
+  await page.waitForFunction(() => !document.body.innerText.includes('calculando'), { timeout: 60000 });
+  await clica(process.env.TAMANHO); await new Promise(r => setTimeout(r, 500));
+  await page.waitForSelector('.cena img', { timeout: 180000 });
+}
+await page.waitForSelector('.checklist li', { timeout: 180000 }); await new Promise(r => setTimeout(r, 1200));
 await shot('6_baixar');
 const [baixar] = await page.$$('xpath/.//button[contains(., "Baixar PDF")]');
 const liberado = !(await baixar.evaluate(b => b.disabled));

@@ -9,6 +9,7 @@ import { Pincel } from './desenho.ts';
 import { impoe, impoeLivreto, impoeCartao, type Face, type Imposicao, type Montagem } from './imposicao.ts';
 import { formato, medidas, type Formato, type Medidas } from './formatos.ts';
 import { tema as getTema, hex, type Tema, type RGB } from './temas.ts';
+import { moldura as getMoldura, coresDe, areaMoldura, desenhaMoldura } from './molduras.ts';
 
 export const MARCAS_MM = 9;            // espaço para as marcas fora da sangria
 export const PISO_PT = 6.0;
@@ -47,6 +48,8 @@ export interface Projeto {
     imagemNome?: Uint8Array;
   };
   qr?: { url: string; legenda?: string };
+  /** Moldura pronta do catálogo (molduras.ts). Desliga a moldura e o ornamento do tema; as cores vêm dela. */
+  moldura?: string;
   /** Imagem de fundo ou moldura da pessoa. 'painel': repete em cada painel; 'inteira': uma imagem em toda a sanfona aberta. */
   imagemFundo?: {
     bytes: Uint8Array; tipo: 'png' | 'jpg'; modo: 'painel' | 'inteira' | 'convite'; // 'convite': já vem do tamanho do painel (com sangria)
@@ -105,14 +108,30 @@ export function versaoDe(cat: Recursos['catalogo'], reza: string, idioma: string
 }
 
 export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
+  if (!p.moldura) return geraNaEscala(p, rec, 1);
+  // Moldura pronta: se alguma reza ficar apertada, o desenho diminui (igual em todas as páginas) antes de a letra diminuir.
+  let melhor: { r: Resultado; nota: number } | null = null;
+  for (const e of [1, 0.78, 0.6]) {
+    const r = await geraNaEscala(p, rec, e);
+    const rezas = r.faces.filter(f => f.size != null);
+    const nota = rezas.every(f => f.cabe) ? Math.min(...rezas.map(f => f.size!)) : 0;
+    if (!melhor || nota > melhor.nota + 0.05) melhor = { r, nota };
+    if (nota >= ALERTA_PT) break;
+  }
+  return melhor!.r;
+}
+
+async function geraNaEscala(p: Projeto, rec: Recursos, escala: number): Promise<Resultado> {
   const t0 = performance.now();
   const fmt = formato(p.formato);
   const base = getTema(p.tema);
+  const mold = p.moldura ? getMoldura(p.moldura) : null;
+  const cm = mold ? coresDe(mold, { destaque: p.cores?.destaque, ...(p.cores && 'fundo' in p.cores ? { fundo: p.cores.fundo ?? null } : {}) }) : null;
   const tm: Tema = {
     ...base,
-    texto: p.cores?.texto ? hex(p.cores.texto) : base.texto,
-    destaque: p.cores?.destaque ? hex(p.cores.destaque) : base.destaque,
-    fundo: p.cores && 'fundo' in p.cores ? (p.cores.fundo ? hex(p.cores.fundo) : null) : base.fundo,
+    texto: p.cores?.texto ? hex(p.cores.texto) : cm ? cm.texto : base.texto,
+    destaque: cm ? cm.destaque : p.cores?.destaque ? hex(p.cores.destaque) : base.destaque,
+    fundo: cm ? cm.fundo : p.cores && 'fundo' in p.cores ? (p.cores.fundo ? hex(p.cores.fundo) : null) : base.fundo,
   };
   const produto = p.produto ?? fmt.produto ?? 'sanfona';
   if ((fmt.produto ?? 'sanfona') !== produto) throw new Error(`o formato ${fmt.id} não é de ${produto}`);
@@ -149,7 +168,9 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
   if (p.capa.monograma.tipo === 'imagem') img = await doc.embedPng(p.capa.monograma.png);
   let fundoImg: PDFImage | null = null;
   const nomeImg = p.capa.imagemNome ? await doc.embedPng(p.capa.imagemNome) : null;
-  const area = p.imagemFundo?.areaTexto;
+  const areaConvite = p.imagemFundo?.areaTexto;
+  // moldura do catálogo: área livre conhecida, texto no estilo do convite (títulos discretos, fontes firmes)
+  const area = areaConvite ?? (mold ? areaMoldura(mold, fmt.painelL, fmt.painelA, escala) : undefined);
   const convite = !!area;
   if (p.imagemFundo) fundoImg = p.imagemFundo.tipo === 'png' ? await doc.embedPng(p.imagemFundo.bytes) : await doc.embedJpg(p.imagemFundo.bytes);
   let dpiFundo = Infinity;
@@ -185,7 +206,8 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
       const mt = fmt.margemTexto * MM;
       // com base de convite, o texto fica dentro da área sem desenho
       // na largura, no máximo 9% de cada lado: como nos feitos à mão, a coluna pode encostar de leve nas folhas para a letra crescer
-      const mH = Math.max(mt, area ? Math.min(0.09, Math.max(area.x0, 1 - area.x1)) * L : 0);
+      // (na moldura do catálogo a faixa do desenho é exata: o texto não entra nela)
+      const mH = Math.max(mt, area ? (areaConvite ? Math.min(0.09, Math.max(area.x0, 1 - area.x1)) : Math.max(area.x0, 1 - area.x1)) * L : 0);
       let mVt = Math.max(mt, area ? area.y0 * A : 0), mVb = Math.max(mt, area ? (1 - area.y1) * A : 0);
       const mV = Math.max(mVt, mVb);
       // moldura
@@ -195,6 +217,7 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
         pc.retangulo(x + r, oy + r, L - 2 * r, A - 2 * r, false, 0.35);
         if (tm.moldura === 'dupla') pc.retangulo(x + r + 1.6, oy + r + 1.6, L - 2 * r - 3.2, A - 2 * r - 3.2, false, 0.2);
       }
+      if (mold && cm) desenhaMoldura(pc, mold, cm, x, oy, L, A, face.tipo, p.capa.monograma.tipo === 'iniciais' && !!p.capa.monograma.texto.trim(), escala);
       if (face.tipo === 'reza') {
         const lista = [{ reza: face.reza, idioma: face.idioma }, ...(face.mais ?? [])];
         const rodape = convite && nomeImg ? 5 * MM : 0; // nome do convite, pequeno, no pé da página (como nos feitos à mão)
@@ -270,7 +293,7 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
           if (m2.cabe || m2.menor > melhor.menor) { melhor = m2; blocos = b2; }
         }
         // último recurso no convite: o texto sobe ou desce sobre parte do desenho de cima/baixo (só na altura)
-        if (!melhor.cabe && convite) {
+        if (!melhor.cabe && convite && areaConvite) {
           const t0 = mVt, b0 = mVb;
           for (const f of [0.6, 0.3]) {
             mVt = Math.max(mt, t0 * f); mVb = Math.max(mt, b0 * f);
@@ -300,7 +323,7 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
           const h = 3.6 * MM, w = Math.min(L * 0.32, nomeImg.width * h / nomeImg.height), hh = w * nomeImg.height / nomeImg.width;
           page.drawImage(nomeImg, { x: x + (L - w) / 2, y: oy + mVb - 1 * MM, width: w, height: hh });
         }
-        if (!cabe) avisos.push(`${lista.map(it => `A reza ${it.reza} (${it.idioma})`).join(' e ')} não cabe${lista.length > 1 ? 'm' : ''} nem com ${PISO_PT} pt.${convite ? ' Com a moldura deste convite sobra menos espaço: escolha um tamanho maior (ex.: Grande).' : ''}`);
+        if (!cabe) avisos.push(`${lista.map(it => `A reza ${it.reza} (${it.idioma})`).join(' e ')} não cabe${lista.length > 1 ? 'm' : ''} nem com ${PISO_PT} pt.${convite ? (mold ? ' Com esta moldura sobra menos espaço: escolha um tamanho maior (ex.: Grande) ou uma moldura mais leve.' : ' Com a moldura deste convite sobra menos espaço: escolha um tamanho maior (ex.: Grande).') : ''}`);
       } else if (face.tipo === 'capa-monograma') {
         pc.cor(tm.destaque);
         const mono = p.capa.monograma;

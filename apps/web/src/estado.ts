@@ -13,6 +13,12 @@ export interface EstadoProjeto {
   montagem: Montagem;
   formato: string;
   tema: string;
+  /** Grupo escolhido no passo do estilo: uma categoria de molduras, 'simples' (os temas) ou 'convite' (a arte da pessoa). */
+  categoria: string;
+  /** Moldura pronta (molduras.ts), usada quando a categoria é de molduras. */
+  moldura: string | null;
+  /** Mostra os campos de cor exata (código). */
+  corExata: boolean;
   destaque: string | null;
   corTexto: string | null;
   corFundo: string | null;     // null = a do tema
@@ -37,7 +43,7 @@ const CHAVE = 'rezinhas:projeto';
 export const inicial = (): EstadoProjeto => ({
   versao: 1, passo: 0, evento: 'casamento',
   rezas: rezasDoEvento('casamento').map(r => r.id),
-  idiomas: ['pt', 'he'], montagem: 'A', formato: 'compacta', tema: 'classico',
+  idiomas: ['pt', 'he'], montagem: 'A', formato: 'compacta', tema: 'classico', categoria: 'flores', moldura: 'rosas-blush', corExata: false,
   destaque: null, corTexto: null, corFundo: null, semFundo: false, imagemFundo: null, convite: null, nomeImagem: null,
   monograma: { tipo: 'iniciais', texto: '' },
   capa: { evento: 'Casamento', nomes: '', data: '', aNoite: false, mostrarHebraica: true, frase: '' },
@@ -47,7 +53,7 @@ export const inicial = (): EstadoProjeto => ({
 function carrega(): EstadoProjeto {
   try {
     const s = JSON.parse(localStorage.getItem(CHAVE) ?? 'null');
-    if (s?.versao === 1) return { ...inicial(), ...s };
+    if (s?.versao === 1) { const e = { ...inicial(), ...s }; return { ...e, passo: Math.min(e.passo, 4) }; }
   } catch { /* projeto salvo corrompido: começa de novo */ }
   return inicial();
 }
@@ -78,3 +84,7 @@ export function paineis(s: EstadoProjeto): number | null {
 export function produtoDe(s: EstadoProjeto): 'sanfona' | 'livreto' | 'cartao' {
   try { return getFormato(s.formato).produto ?? 'sanfona'; } catch { return 'sanfona'; }
 }
+
+/** Categorias de moldura (as que não são 'simples' nem 'convite'). */
+export const usaMoldura = (s: EstadoProjeto) => s.categoria !== 'simples' && s.categoria !== 'convite' && !!s.moldura;
+export const usaConvite = (s: EstadoProjeto) => s.categoria === 'convite' && !!s.imagemFundo;
