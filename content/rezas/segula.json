@@ -56,13 +56,13 @@
       "paragrafos": [
         "Durante el día, el Eterno decreta Su bondad, y por la noche, Su cántico está conmigo. Una oración al Dios de mi vida. Que mi oración a Ti, Eterno, sea en un momento de gracia; Dios, con Tu gran bondad, respóndeme con Tu verdadera salvación. Busqué al Eterno, Él me respondió y me salvó de todos mis temores. Acerca Tu oído a mí; rescátame prontamente; sé para mí una fuente de fortaleza, un refugio para mi salvación. ¡Apresúrate, Dios, a salvarme; Eterno, a ayudarme! Y Tú, Dios, mi Señor, actúa por amor a Tu nombre; sálvame por Tu gran benevolencia. Tú eres el Dios que hace maravillas; Tú has mostrado Tu fuerza a los pueblos. Él los salvó por causa de Su Nombre, para dar a conocer Su poder. He aquí, Dios es mi salvación; confiaré y no temeré, pues mi fortaleza y mi cántico son Dios, el Eterno, y Él ha sido mi salvación. Dios, no te alejes de mí; Dios mío, apresúrate a ayudarme."
       ],
-      "revisor": null,
-      "dataRevisao": null,
-      "status": "rascunho",
+      "revisor": "Tally",
+      "dataRevisao": "2026-12-16",
+      "status": "revisado",
       "nomeDivino": "como está no original",
       "avisos": [
-        "Sem revisor de espanhol (pendência aberta).",
-        "Título corrigido no chat do kit: \"Segula Para El Exito\"→\"Segulá Para El Éxito\"."
+        "Título corrigido no chat do kit: \"Segula Para El Exito\"→\"Segulá Para El Éxito\".",
+        "Aprovado pela Tally em 16/12/2026 (pediu para revisar e já deixar aprovado); pontos de estilo listados em site/revisao_espanhol.md, texto sem mudanças."
       ],
       "fonteDoTexto": "Rezos_Para_La_Boda_-_Final.docx (Vivian & Max), com quebras de linha juntadas; rezas_espanhol_vivian_max.json MD5 093ee7762dd7ddf431077e4d33198a27",
       "tradutor": "não registrado",

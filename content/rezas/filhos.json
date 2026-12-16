@@ -61,13 +61,13 @@
         "Prepara para cada uno de nuestros hijos su pareja, y para cada una de nuestras hijas su pareja, y que no sean apartados por otros, jas veshalom. Bendice la obra de nuestras manos para que podamos darles dote y regalos con generosidad, cumplir lo que prometamos darles, sin voto, y casarlos con su pareja en los días de su juventud, con tranquilidad, holgura y alegría. Que de ellos salgan buenos frutos e hijos tzadikim, que tengan mérito y hagan merecer a todo el pueblo de Israel.",
         "Que Tu gran Nombre no sea profanado por medio de nosotros ni de nuestra descendencia, jas veshalom. Cumple para bien todos los deseos de nuestro corazón, con salud, éxito y todo lo bueno, y que se engrandezca la honra de Tu gran Nombre y la honra de Tu Torá por medio de nosotros, de nuestros descendientes y de los descendientes de ellos. Amén, así sea Tu voluntad. Que sean gratas las palabras de mi boca y la meditación de mi corazón delante de Ti, Eterno, mi Roca y mi Redentor."
       ],
-      "revisor": null,
-      "dataRevisao": null,
-      "status": "rascunho",
+      "revisor": "Tally",
+      "dataRevisao": "2026-12-16",
+      "status": "revisado",
       "nomeDivino": "como está no original",
       "avisos": [
-        "Sem revisor de espanhol (pendência aberta).",
-        "O 2º e o 3º parágrafos foram traduzidos do hebraico por IA no chat do kit: precisam de revisão."
+        "O 2º e o 3º parágrafos foram traduzidos do hebraico por IA no chat do kit: precisam de revisão.",
+        "Aprovado pela Tally em 16/12/2026 (pediu para revisar e já deixar aprovado); pontos de estilo listados em site/revisao_espanhol.md, texto sem mudanças."
       ],
       "fonteDoTexto": "Rezos_Para_La_Boda_-_Final.docx (Vivian & Max), com quebras de linha juntadas; rezas_espanhol_vivian_max.json MD5 093ee7762dd7ddf431077e4d33198a27",
       "tradutor": "não registrado",

@@ -60,14 +60,14 @@
         "Y que la crueldad de las personas y los enemigos, no impidan con sus pensamientos y tácticas la pareja que fue predestinada para mí.",
         "Que sean de voluntad los dichos de mi boca y los pensamientos de mi corazón frente a Ti, Hashem mi hacedor y mi redentor."
       ],
-      "revisor": null,
-      "dataRevisao": null,
-      "status": "rascunho",
+      "revisor": "Tally",
+      "dataRevisao": "2026-12-16",
+      "status": "revisado",
       "nomeDivino": "como está no original",
       "avisos": [
-        "Sem revisor de espanhol (pendência aberta).",
         "Versão livre do Word, não literal.",
-        "Correções ortográficas feitas no chat do kit (ver relatório B4)."
+        "Correções ortográficas feitas no chat do kit (ver relatório B4).",
+        "Aprovado pela Tally em 16/12/2026 (pediu para revisar e já deixar aprovado); pontos de estilo listados em site/revisao_espanhol.md, texto sem mudanças."
       ],
       "fonteDoTexto": "Rezos_Para_La_Boda_-_Final.docx (Vivian & Max), com quebras de linha juntadas; rezas_espanhol_vivian_max.json MD5 093ee7762dd7ddf431077e4d33198a27",
       "tradutor": "não registrado",

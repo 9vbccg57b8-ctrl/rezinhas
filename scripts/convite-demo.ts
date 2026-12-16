@@ -26,7 +26,7 @@ const { imagem, area } = baseDoConvite(a.limpa, f.painelL, f.painelA, f.sangria,
 const nome = cand.find(c => c.tipo === 'nome');
 const rec = recursos();
 const p: any = {
-  rezas: ['tehilim-6', 'reza-choro'], idiomas: ['pt', 'he'], montagem: 'A', formato, tema: 'classico',
+  rezas: process.env.REZAS ? process.env.REZAS.split(',') : ['tehilim-6', 'reza-choro'], idiomas: ['pt', 'he'], montagem: 'A', formato, tema: 'classico',
   cores: { texto: corLegivel(a.corTexto ?? '#6e6153', a.papel, 9), destaque: a.corTexto ?? '#6e6153', fundo: null },
   capa: { evento: 'Brit milá', nomes: 'Baby Kattan', data: '', monograma: { tipo: 'iniciais', texto: ' ' }, imagemNome: nome ? png(recorta(im, nome.caixa)) : undefined },
   imagemFundo: { bytes: png(imagem), tipo: 'png', modo: 'painel', areaTexto: area },

@@ -59,14 +59,14 @@
         "No dejará nunca caer al Tzadik\".",
         "Y ustedes, almas santas y puras, intercedan ante el Eterno por mí y en mi favor, para que eleve mi fuerza y engrandezca mi suerte, a fin de que pueda servirle con corazón íntegro todos los días del mundo. Amén."
       ],
-      "revisor": null,
-      "dataRevisao": null,
-      "status": "rascunho",
+      "revisor": "Tally",
+      "dataRevisao": "2026-12-16",
+      "status": "revisado",
       "nomeDivino": "como está no original",
       "avisos": [
-        "Sem revisor de espanhol (pendência aberta).",
         "O último parágrafo (\"Y ustedes, almas santas y puras...\") foi traduzido do hebraico por IA no chat do kit: precisa de revisão.",
-        "Correções ortográficas feitas no chat do kit (ver relatório B4)."
+        "Correções ortográficas feitas no chat do kit (ver relatório B4).",
+        "Aprovado pela Tally em 16/12/2026 (pediu para revisar e já deixar aprovado); pontos de estilo listados em site/revisao_espanhol.md, texto sem mudanças."
       ],
       "fonteDoTexto": "Rezos_Para_La_Boda_-_Final.docx (Vivian & Max), com quebras de linha juntadas; rezas_espanhol_vivian_max.json MD5 093ee7762dd7ddf431077e4d33198a27",
       "tradutor": "não registrado",

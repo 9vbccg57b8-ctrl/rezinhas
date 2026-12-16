@@ -47,9 +47,11 @@ function bilinear(grade: Float32Array, gw: number, gh: number, u: number, v: num
 export function estimaPapel(im: Imagem, excluir?: Uint8Array) {
   const cel = Math.max(8, Math.round(Math.min(im.w, im.h) / 32));
   const gw = Math.ceil(im.w / cel), gh = Math.ceil(im.h / cel);
-  // cor global do papel: moda das cores claras (quantizadas)
+  // cor global do papel: a cor mais comum no miolo do convite (onde fica o texto). Olhar só o meio
+  // evita tomar por papel um fundo de fora (ex.: veludo escuro em volta de um cartão claro).
   const hist = new Map<number, number>();
-  for (let i = 0; i < im.data.length; i += 16) {
+  for (let y = Math.floor(im.h * 0.25); y < Math.ceil(im.h * 0.75); y += 2) for (let x = Math.floor(im.w * 0.25); x < Math.ceil(im.w * 0.75); x += 2) {
+    const i = (y * im.w + x) * 4;
     const r = im.data[i] >> 3, g = im.data[i + 1] >> 3, b = im.data[i + 2] >> 3;
     const k = (r << 10) | (g << 5) | b; hist.set(k, (hist.get(k) ?? 0) + 1);
   }
@@ -171,6 +173,8 @@ export interface Analise {
   textoAchado: number;     // quantas linhas de texto foram apagadas
   limpa: Imagem;           // convite sem o texto
   mascaraTexto: Uint8Array;
+  /** Só as letras (sem a folga em volta), para achar as linhas. */
+  mascaraFina: Uint8Array;
 }
 
 /**
@@ -262,6 +266,37 @@ export function apagaTexto(im: Imagem): Analise {
     const r = rot[yq * W + xq];
     if (r >= 0 && ehTexto[r] && tFull[y * im.w + x]) mt[y * im.w + x] = 1;
   }
+  // segunda passada: letras soltas (ex.: um "&" grande) ou um nome encostado num desenho. No miolo do convite,
+  // fora das manchas que tocam a borda, apaga também os pontos da mesma cor da letra (e só eles).
+  {
+    let r0 = 0, g0 = 0, b0 = 0, n0 = 0;
+    // cor "firme" da letra: os pontos de texto mais distantes do papel
+    const c = [0, 0, 0];
+    for (let p = 0; p < im.w * im.h; p += 3) if (mt[p]) {
+      const x = p % im.w, y = (p / im.w) | 0;
+      bilinear(pap.grade, pap.gw, pap.gh, (x + 0.5) / im.w, (y + 0.5) / im.h, c);
+      const i = p * 4, d = Math.hypot(im.data[i] - c[0], im.data[i + 1] - c[1], im.data[i + 2] - c[2]);
+      if (d > 60) { r0 += im.data[i]; g0 += im.data[i + 1]; b0 += im.data[i + 2]; n0++; }
+    }
+    if (n0 > 50 && achados >= 2) {
+      r0 /= n0; g0 /= n0; b0 /= n0;
+      const tocaBordaR = new Uint8Array(manchas.length);
+      for (const mc of manchas) tocaBordaR[mc.rotulo] = +(mc.x0 <= borda || mc.y0 <= borda || mc.x1 >= W - 1 - borda || mc.y1 >= H - 1 - borda);
+      // só perto das linhas de texto achadas (na altura delas e um pouco acima/abaixo)
+      let ty0 = H, ty1 = 0, tx0 = W, tx1 = 0;
+      for (const mc of manchas) if (ehTexto[mc.rotulo]) { ty0 = Math.min(ty0, mc.y0); ty1 = Math.max(ty1, mc.y1); tx0 = Math.min(tx0, mc.x0); tx1 = Math.max(tx1, mc.x1); }
+      for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) {
+        const p = y * im.w + x; if (mt[p] || !tFull[p]) continue;
+        const xq = Math.min(W - 1, (x / f) | 0), yq = Math.min(H - 1, (y / f) | 0);
+        const r = rot[yq * W + xq];
+        if (r < 0 || tocaBordaR[r] || xq < tx0 || xq > tx1 || yq < ty0 - H * 0.08 || yq > ty1 + H * 0.08) continue;
+        const i = p * 4;
+        bilinear(pap.grade, pap.gw, pap.gh, (x + 0.5) / im.w, (y + 0.5) / im.h, c);
+        // tinta de verdade (longe do papel), e da cor da letra
+        if (Math.hypot(im.data[i] - c[0], im.data[i + 1] - c[1], im.data[i + 2] - c[2]) > 45 && Math.hypot(im.data[i] - r0, im.data[i + 1] - g0, im.data[i + 2] - b0) < 48) mt[p] = 1;
+      }
+    }
+  }
   const raio = Math.max(3, Math.round(Math.min(im.w, im.h) / 160));
   const mtD = dilata(mt, im.w, im.h, raio, raio);
   // cor da letra: média da tinta "firme" do texto
@@ -270,7 +305,7 @@ export function apagaTexto(im: Imagem): Analise {
   const limpa = preenche(im, mtD);
   // a tinta média inclui as bordas suavizadas das letras; puxa para o tom mais firme
   const corTexto = cn > 50 ? hex(cr / cn, cg / cn, cb / cn) : null;
-  return { papel: hex(pap.papel[0], pap.papel[1], pap.papel[2]), corTexto, textoAchado: achados, limpa, mascaraTexto: mtD };
+  return { papel: hex(pap.papel[0], pap.papel[1], pap.papel[2]), corTexto, textoAchado: achados, limpa, mascaraTexto: mtD, mascaraFina: mt };
 }
 
 /**
@@ -335,28 +370,44 @@ export function preenche(im: Imagem, m: Uint8Array): Imagem {
 
 /** Procura um quadrado de papel liso (sem tinta e fora da máscara) e devolve só o grão dele. */
 function amostraGrao(im: Imagem, m: Uint8Array) {
-  const T = Math.max(32, Math.round(Math.min(im.w, im.h) / 10));
   const pap = estimaPapel(im);
-  const t = tinta(im, pap, 18);
-  let melhor: [number, number] | null = null, menor = Infinity;
-  const passo = Math.round(T / 2);
-  for (let y0 = 0; y0 + T <= im.h; y0 += passo) for (let x0 = 0; x0 + T <= im.w; x0 += passo) {
-    let ruim = 0, s = 0, s2 = 0;
-    for (let y = y0; y < y0 + T; y += 2) for (let x = x0; x < x0 + T; x += 2) {
-      const p = y * im.w + x; if (t[p] || m[p]) ruim++;
-      const l = im.data[p * 4] + im.data[p * 4 + 1] + im.data[p * 4 + 2]; s += l; s2 += l * l;
+  let T = 0, melhor: [number, number] | null = null;
+  // do mais exigente (longe do texto apagado e de qualquer desenho) ao menos exigente
+  for (const [div, fr, lim] of [[10, 3, 14], [14, 6, 18], [18, 0, 18]] as const) {
+    T = Math.max(32, Math.round(Math.min(im.w, im.h) / div));
+    const r = fr ? Math.round(T / fr) : 0;
+    const t = r ? dilata(tinta(im, pap, lim), im.w, im.h, r, r) : tinta(im, pap, lim);
+    const longe = r ? dilata(m, im.w, im.h, r, r) : m;
+    let menor = Infinity;
+    const passo = Math.max(8, Math.round(T / 3));
+    for (let y0 = 0; y0 + T <= im.h; y0 += passo) for (let x0 = 0; x0 + T <= im.w; x0 += passo) {
+      let ruim = 0, s = 0, s2 = 0;
+      for (let y = y0; y < y0 + T; y += 2) for (let x = x0; x < x0 + T; x += 2) {
+        const p = y * im.w + x; if (t[p] || longe[p]) ruim++;
+        const l = im.data[p * 4] + im.data[p * 4 + 1] + im.data[p * 4 + 2]; s += l; s2 += l * l;
+      }
+      if (ruim) continue;
+      const n = (T / 2) ** 2, v = s2 / n - (s / n) ** 2;
+      const dc = Math.hypot(x0 + T / 2 - im.w / 2, y0 + T / 2 - im.h / 2) / im.w;
+      const nota = v + dc * 5;
+      if (nota < menor) { menor = nota; melhor = [x0, y0]; }
     }
-    if (ruim) continue;
-    const n = (T / 2) ** 2, v = s2 / n - (s / n) ** 2;
-    // prefere o mais perto do centro entre os de variação baixa (papel, não desenho)
-    const dc = Math.hypot(x0 + T / 2 - im.w / 2, y0 + T / 2 - im.h / 2) / im.w;
-    const nota = v + dc * 50;
-    if (nota < menor) { menor = nota; melhor = [x0, y0]; }
+    if (melhor) break;
   }
   if (!melhor) return null;
   const [x0, y0] = melhor, d = new Float32Array(T * T * 3), med = [0, 0, 0];
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) for (let q = 0; q < 3; q++) med[q] += im.data[((y0 + y) * im.w + x0 + x) * 4 + q] / (T * T);
-  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) for (let q = 0; q < 3; q++) d[(y * T + x) * 3 + q] = im.data[((y0 + y) * im.w + x0 + x) * 4 + q] - med[q];
+  // só o grão fino: tira a média local (caixa de 9 px), senão as manchas grandes do papel viram listras ao ladrilhar
+  void med;
+  const R = 4;
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) for (let q = 0; q < 3; q++) {
+    let sm = 0, n = 0;
+    for (let dy = -R; dy <= R; dy += 2) for (let dx = -R; dx <= R; dx += 2) {
+      const yy = Math.min(T - 1, Math.max(0, y + dy)), xx = Math.min(T - 1, Math.max(0, x + dx));
+      sm += im.data[((y0 + yy) * im.w + x0 + xx) * 4 + q]; n++;
+    }
+    d[(y * T + x) * 3 + q] = (im.data[((y0 + y) * im.w + x0 + x) * 4 + q] - sm / n) * 0.8;
+  }
   return { t: T, d };
 }
 
@@ -436,7 +487,35 @@ function esticaVertical(im: Imagem, hAlvo: number, m: Uint8Array): Imagem {
  * Gera a base de um painel (largura × altura em pixels, já com a sangria) a partir do convite
  * limpo. Encaixa pela largura e estica na altura (ou o contrário, para painéis deitados).
  */
-export function basePainel(limpa: Imagem, wAlvo: number, hAlvo: number): Imagem {
+/**
+ * Convite que é um cartão claro sobre outro fundo (ex.: veludo escuro em volta): corta para o
+ * cartão, deixando uma faixa do fundo, para o miolo (onde vai a reza) ocupar o painel.
+ */
+export function recortaCartao(im: Imagem): Imagem {
+  const pq = reduz(im, Math.max(1, Math.round(Math.max(im.w, im.h) / 300)));
+  const papel = estimaPapel(pq).papel;
+  const W = pq.w, H = pq.h, m = new Uint8Array(W * H);
+  for (let p = 0; p < W * H; p++) {
+    const i = p * 4;
+    if (Math.hypot(pq.data[i] - papel[0], pq.data[i + 1] - papel[1], pq.data[i + 2] - papel[2]) < 40) m[p] = 1;
+  }
+  // a mancha de papel que contém o centro
+  const { rot, manchas } = componentes(m, W, H);
+  const r = rot[(H >> 1) * W + (W >> 1)];
+  if (r < 0) return im;
+  const mc = manchas[r];
+  const bw = mc.x1 - mc.x0 + 1, bh = mc.y1 - mc.y0 + 1;
+  if (bw * bh > W * H * 0.8) return im; // o papel já vai até a borda: nada a cortar
+  const fol = 0.035;
+  const x0 = Math.max(0, Math.round((mc.x0 / W - fol) * im.w)), x1 = Math.min(im.w, Math.round(((mc.x1 + 1) / W + fol) * im.w));
+  const y0 = Math.max(0, Math.round((mc.y0 / H - fol) * im.h)), y1 = Math.min(im.h, Math.round(((mc.y1 + 1) / H + fol) * im.h));
+  const o = nova(x1 - x0, y1 - y0);
+  for (let y = 0; y < o.h; y++) o.data.set(im.data.subarray(((y + y0) * im.w + x0) * 4, ((y + y0) * im.w + x1) * 4), y * o.w * 4);
+  return o;
+}
+
+export function basePainel(limpa0: Imagem, wAlvo: number, hAlvo: number): Imagem {
+  const limpa = recortaCartao(limpa0);
   const pap = estimaPapel(limpa);
   const ar = limpa.w / limpa.h, arAlvo = wAlvo / hAlvo;
   if (Math.abs(ar - arAlvo) < 0.02) return redimensiona(limpa, wAlvo, hAlvo);
@@ -460,17 +539,26 @@ export function basePainel(limpa: Imagem, wAlvo: number, hAlvo: number): Imagem 
  */
 export function areaLivre(im: Imagem): Retangulo {
   const pq = reduz(im, Math.max(1, Math.round(Math.max(im.w, im.h) / 400)));
-  const m = tinta(pq, papelLimpo(pq));
+  const m = tinta(pq, papelLimpo(pq), 42); // relevo claro (ex.: flores em alto-relevo) não impede o texto por cima
   const W = pq.w, H = pq.h;
   const ii = new Float64Array((W + 1) * (H + 1));
   for (let y = 0; y < H; y++) { let s = 0; for (let x = 0; x < W; x++) { s += m[y * W + x]; ii[(y + 1) * (W + 1) + x + 1] = ii[y * (W + 1) + x + 1] + s; } }
   const soma = (x0: number, y0: number, x1: number, y1: number) => ii[y1 * (W + 1) + x1] - ii[y0 * (W + 1) + x1] - ii[y1 * (W + 1) + x0] + ii[y0 * (W + 1) + x0];
   let melhor: Retangulo = { x0: 0.12, y0: 0.12, x1: 0.88, y1: 0.88 }, area = -1;
-  for (let mx = 0.04; mx <= 0.4; mx += 0.01) for (let my = 0.04; my <= 0.4; my += 0.01) {
-    const x0 = Math.round(W * mx), x1 = Math.round(W * (1 - mx)), y0 = Math.round(H * my), y1 = Math.round(H * (1 - my));
-    const a = (x1 - x0) * (y1 - y0);
-    if (a <= area) continue;
-    if (soma(x0, y0, x1, y1) <= a * 0.003) { area = a; melhor = { x0: mx, y0: my, x1: 1 - mx, y1: 1 - my }; }
+  // margens iguais dos lados; em cima e embaixo podem ser diferentes (ex.: flores só no alto)
+  for (let mx = 0.04; mx <= 0.4; mx += 0.01) for (let my = 0.04; my <= 0.4; my += 0.01) for (let mb = 0.04; mb <= 0.4; mb += 0.02) {
+    const x0 = Math.round(W * mx), x1 = Math.round(W * (1 - mx)), y0 = Math.round(H * my), y1 = Math.round(H * (1 - mb));
+    // nota: área, mas largura acima de 72% não vale mais (texto em coluna; altura ajuda mais)
+    const a = (x1 - x0) * (y1 - y0), nota = Math.min(x1 - x0, W * 0.72) * (y1 - y0);
+    if (nota <= area) continue;
+    const dentro = soma(x0, y0, x1, y1);
+    // e cada faixa da borda do retângulo também precisa estar limpa (senão um desenho no canto passa
+    // despercebido num retângulo grande)
+    const fh = Math.max(2, Math.round((y1 - y0) * 0.06)), fw = Math.max(2, Math.round((x1 - x0) * 0.08));
+    const faixas = [soma(x0, y0, x1, y0 + fh) / ((x1 - x0) * fh), soma(x0, y1 - fh, x1, y1) / ((x1 - x0) * fh),
+      soma(x0, y0, x0 + fw, y1) / (fw * (y1 - y0)), soma(x1 - fw, y0, x1, y1) / (fw * (y1 - y0))];
+    if (faixas.some(f => f > 0.006)) continue;
+    if (dentro <= a * 0.003) { area = nota; melhor = { x0: mx, y0: my, x1: 1 - mx, y1: 1 - mb }; }
   }
   return melhor;
 }
@@ -529,6 +617,9 @@ export function candidatosCapa(im: Imagem, a: Analise): Candidato[] {
   // texto: manchas cuja área cai na máscara de texto
   const mtq = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a.mascaraTexto[Math.min(im.h - 1, y * f) * im.w + Math.min(im.w - 1, x * f)]) mtq[y * W + x] = 1;
+  // letras sem folga, reduzidas (qualquer ponto de letra no bloco conta)
+  const fina = new Uint8Array(W * H);
+  for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) if (a.mascaraFina[y * im.w + x]) fina[Math.min(H - 1, (y / f) | 0) * W + Math.min(W - 1, (x / f) | 0)] = 1;
   const borda = Math.round(Math.min(W, H) * 0.012);
   const out: Candidato[] = [];
   let nome: Mancha | null = null, desenho: Mancha | null = null;
@@ -539,10 +630,15 @@ export function candidatosCapa(im: Imagem, a: Analise): Candidato[] {
     let tx = 0, n = 0;
     for (let y = mc.y0; y <= mc.y1; y += 2) for (let x = mc.x0; x <= mc.x1; x += 2) { if (rot[y * W + x] !== mc.rotulo || !tq[y * W + x]) continue; n++; if (mtq[y * W + x]) tx++; }
     const ehTexto = n > 0 && tx > n * 0.5;
-    if (ehTexto) { textos.push({ ...mc }); continue; }
+    if (ehTexto) continue;
     const tocaBorda = mc.x0 <= borda || mc.y0 <= borda || mc.x1 >= W - 1 - borda || mc.y1 >= H - 1 - borda;
     if (tocaBorda || Math.abs(cx - 0.5) > 0.2 || cy < 0.1 || cy > 0.9 || bw < W * 0.08 || bh < H * 0.08) continue;
     if (!desenho || bw * bh > (desenho.x1 - desenho.x0) * (desenho.y1 - desenho.y0)) desenho = mc;
+  }
+  // linhas de texto: direto da máscara do texto apagado (não pega desenho encostado, como flores em cima do nome)
+  {
+    const lt = componentes(dilata(fina, W, H, Math.round(W * 0.018), 0), W, H);
+    for (const mc of lt.manchas) if (mc.n > 20) textos.push({ ...mc });
   }
   // junta pedaços da mesma linha (palavras grandes ficam separadas pela dilatação)
   for (let mudou = true; mudou;) {
@@ -559,6 +655,22 @@ export function candidatosCapa(im: Imagem, a: Analise): Candidato[] {
     }
   }
   for (const t of textos) if (!nome || t.y1 - t.y0 > nome.y1 - nome.y0) nome = t;
+  // nomes em duas ou mais linhas grandes (ex.: "Michelle / & / Rafael"): junta as linhas de altura parecida logo acima e abaixo
+  if (nome) {
+    const hN = nome.y1 - nome.y0 + 1;
+    for (let mudou = true; mudou;) {
+      mudou = false;
+      for (const t of textos) {
+        if (t === nome) continue;
+        const ht = t.y1 - t.y0 + 1;
+        const vao = Math.max(t.y0 - nome.y1, nome.y0 - t.y1);
+        if (ht >= hN * 0.6 && vao >= 0 && vao < hN * 1.6 && !(t.x0 >= nome.x0 && t.x1 <= nome.x1 && t.y0 >= nome.y0 && t.y1 <= nome.y1)) {
+          nome = { ...nome, x0: Math.min(nome.x0, t.x0), y0: Math.min(nome.y0, t.y0), x1: Math.max(nome.x1, t.x1), y1: Math.max(nome.y1, t.y1) };
+          mudou = true;
+        }
+      }
+    }
+  }
   const caixa = (mc: Mancha, folga: number): Retangulo => ({
     x0: Math.max(0, mc.x0 / W - folga), y0: Math.max(0, mc.y0 / H - folga), x1: Math.min(1, (mc.x1 + 1) / W + folga), y1: Math.min(1, (mc.y1 + 1) / H + folga),
   });

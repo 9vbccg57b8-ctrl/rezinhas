@@ -63,13 +63,13 @@
         "Te ruego, oh Eterno: concédenos el mérito de alegrar el corazón de los novios, y que se cumpla en nosotros: \"Todo aquel que alegra a los novios es como si hubiera ofrecido una ofrenda de Todá (agradecimiento), y como si hubiera reconstruido una de las ruinas de Jerusalén\". Y que se cumpla sobre ellos y sobre todo Israel esta alegría, y que crezca y se multiplique sin límite, hasta que merezcamos la Redención Final.",
         "Amén, ken iehí ratsón (así sea Su voluntad)."
       ],
-      "revisor": null,
-      "dataRevisao": null,
-      "status": "rascunho",
+      "revisor": "Tally",
+      "dataRevisao": "2026-12-16",
+      "status": "revisado",
       "nomeDivino": "como está no original",
       "avisos": [
-        "Sem revisor de espanhol (pendência aberta).",
-        "Texto de d4a3f3ac-attachment.txt (\"Plegaria del público por los novios\"); \"D'os\" trocado por \"Dios\" no chat do kit; correções \"vida\"→\"vid\", \"Tu\"→\"Tú\", \"alegria\"→\"alegría\"."
+        "Texto de d4a3f3ac-attachment.txt (\"Plegaria del público por los novios\"); \"D'os\" trocado por \"Dios\" no chat do kit; correções \"vida\"→\"vid\", \"Tu\"→\"Tú\", \"alegria\"→\"alegría\".",
+        "Aprovado pela Tally em 16/12/2026 (pediu para revisar e já deixar aprovado); pontos de estilo listados em site/revisao_espanhol.md, texto sem mudanças."
       ],
       "fonteDoTexto": "Rezos_Para_La_Boda_-_Final.docx (Vivian & Max), com quebras de linha juntadas; rezas_espanhol_vivian_max.json MD5 093ee7762dd7ddf431077e4d33198a27",
       "tradutor": "não registrado",

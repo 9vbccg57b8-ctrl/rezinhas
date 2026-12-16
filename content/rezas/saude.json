@@ -57,12 +57,12 @@
         "Amo del universo, por tu misericordia otórganos vigor, salud y capacidades suficientes, así como fuerza y ánimo en los órganos y articulaciones de nuestro cuerpo para que nos mantengamos firmes en toda situación. Que no nos ocurra ninguna debilidad o dolor, que estemos alegres, en buen estado y saludables para dedicarnos a tu servicio.",
         "Sálvanos de todo mal, y prolonga nuestros días con cosas buenas y nuestros años con cosas agradables. Llena nuestros años y auméntanos largueza de días y años de vida para que te sirvamos y cobíjanos bajo la sombra de tus alas. Sálvanos a nosotros y a los miembros de nuestra casa de cualquier decreto duro o malo, y haz que tengamos la tranquilidad y apacibilidad, que estemos frescos y saturados de lo bueno para poder dedicarnos al servicio y al temor a ti."
       ],
-      "revisor": null,
-      "dataRevisao": null,
-      "status": "rascunho",
+      "revisor": "Tally",
+      "dataRevisao": "2026-12-16",
+      "status": "revisado",
       "nomeDivino": "como está no original",
       "avisos": [
-        "Sem revisor de espanhol (pendência aberta)."
+        "Aprovado pela Tally em 16/12/2026 (pediu para revisar e já deixar aprovado); pontos de estilo listados em site/revisao_espanhol.md, texto sem mudanças."
       ],
       "fonteDoTexto": "Rezos_Para_La_Boda_-_Final.docx (Vivian & Max), com quebras de linha juntadas; rezas_espanhol_vivian_max.json MD5 093ee7762dd7ddf431077e4d33198a27",
       "tradutor": "não registrado",
