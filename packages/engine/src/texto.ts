@@ -73,6 +73,7 @@ export interface Linha {
   esp: number;
   alinhamento: 'justify' | 'center' | 'left' | 'right';
   rtl: boolean;
+  titulo?: boolean;
 }
 export interface Bloco { linhas: Linha[]; altura: number; largaDemais: boolean }
 
@@ -88,6 +89,8 @@ export interface OpcoesBloco {
   leading: number;     // múltiplo do corpo
   paraGap: number;     // múltiplo do corpo entre parágrafos
   alinhamento?: 'justify' | 'center' | 'left' | 'right';
+  /** Espaço depois do título, em múltiplos do corpo (padrão 0,6). */
+  depoisTitulo?: number;
 }
 
 const palavras = (p: string) => p.split(' ').filter(w => w.length > 0);
@@ -95,7 +98,7 @@ const palavras = (p: string) => p.split(' ').filter(w => w.length > 0);
 export function diagrama(o: OpcoesBloco): Bloco {
   const linhas: Linha[] = [];
   let y = 0;
-  const add = (texto: string, f: Fonte, sz: number, alinh: Linha['alinhamento'], lead: number, rtl = o.rtl) => {
+  const add = (texto: string, f: Fonte, sz: number, alinh: Linha['alinhamento'], lead: number, rtl = o.rtl, titulo = false) => {
     const ws = palavras(texto).map(t => ({ t, s: f.shape(t, rtl) }));
     const esp = f.shape(' ', rtl).w * sz;
     let atual: Palavra[] = [];
@@ -103,7 +106,7 @@ export function diagrama(o: OpcoesBloco): Bloco {
     const fecha = (ultima: boolean) => {
       if (!atual.length) return;
       y += lead;
-      linhas.push({ y, sz, f, palavras: atual, larguraNat: larg, esp, alinhamento: ultima && alinh === 'justify' ? 'center' : alinh, rtl });
+      linhas.push({ y, sz, f, palavras: atual, larguraNat: larg, esp, alinhamento: ultima && alinh === 'justify' ? 'center' : alinh, rtl, titulo });
       atual = []; larg = 0;
     };
     for (const p of ws) {
@@ -116,8 +119,8 @@ export function diagrama(o: OpcoesBloco): Bloco {
   };
   if (o.titulo) {
     // um título sem letras hebraicas (ex.: "TEHILIM 6" na versão em hebraico) é escrito da esquerda para a direita
-    for (const t of o.titulo.split('\n')) add(t, o.fonteTitulo, o.tituloSize, 'center', o.tituloSize * 1.2, o.rtl && ehHebraico(t));
-    y += o.size * 0.6;
+    for (const t of o.titulo.split('\n')) add(t, o.fonteTitulo, o.tituloSize, 'center', o.tituloSize * 1.2, o.rtl && ehHebraico(t), true);
+    y += o.size * (o.depoisTitulo ?? 0.6);
   }
   o.paras.forEach((p, i) => {
     if (i > 0) y += o.paraGap * o.size;

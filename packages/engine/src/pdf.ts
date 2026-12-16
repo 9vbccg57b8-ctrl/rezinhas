@@ -13,10 +13,11 @@ import { tema as getTema, hex, type Tema, type RGB } from './temas.ts';
 export const MARCAS_MM = 9;            // espaço para as marcas fora da sangria
 export const PISO_PT = 6.0;
 // Espaçamentos, do mais leve ao do kit. alvo: menor corpo aceitável para ficar nesse nível.
+// Entrelinha aberta (como nos livretos feitos à mão: hebraico ~1,6, português ~1,5) e pouco espaço extra entre parágrafos.
 const NIVEIS = [
-  { leadHe: 1.55, lead: 1.42, gap: 0.7, margem: 1.5, alinhamento: 'center' as const, alvo: 7.4 },
-  { leadHe: 1.48, lead: 1.33, gap: 0.5, margem: 0.75, alinhamento: 'center' as const, alvo: 6.8 },
-  { leadHe: 1.4, lead: 1.24, gap: 0.35, margem: 0, alinhamento: 'center' as const, alvo: 0 },
+  { leadHe: 1.62, lead: 1.52, gap: 0.35, margem: 1.5, alinhamento: 'center' as const, alvo: 7.4 },
+  { leadHe: 1.52, lead: 1.42, gap: 0.3, margem: 0.75, alinhamento: 'center' as const, alvo: 6.8 },
+  { leadHe: 1.42, lead: 1.3, gap: 0.25, margem: 0, alinhamento: 'center' as const, alvo: 0 },
 ];
 export const ALERTA_PT = 6.5;
 // Tamanho máximo do corpo: textos curtos crescem até aqui; os longos diminuem até caber (nunca abaixo do PISO).
@@ -180,7 +181,8 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
       const g: FaceGerada = { lado, pos, face };
       const mt = fmt.margemTexto * MM;
       // com base de convite, o texto fica dentro da área sem desenho
-      const mH = Math.max(mt, area ? Math.max(area.x0, 1 - area.x1) * L : 0);
+      // na largura, no máximo 9% de cada lado: como nos feitos à mão, a coluna pode encostar de leve nas folhas para a letra crescer
+      const mH = Math.max(mt, area ? Math.min(0.09, Math.max(area.x0, 1 - area.x1)) * L : 0);
       const mV = Math.max(mt, area ? Math.max(area.y0, 1 - area.y1) * A : 0);
       // moldura
       if (tm.moldura !== 'nenhuma' && !convite) {
@@ -191,7 +193,8 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
       }
       if (face.tipo === 'reza') {
         const lista = [{ reza: face.reza, idioma: face.idioma }, ...(face.mais ?? [])];
-        const espOrn = convite ? 0 : 5 * MM; // espaço do ornamento embaixo
+        const rodape = convite && nomeImg ? 5 * MM : 0; // nome do convite, pequeno, no pé da página (como nos feitos à mão)
+        const espOrn = convite ? rodape : 5 * MM; // espaço do ornamento embaixo
         const sep = 4 * MM;    // entre dois textos na mesma página
         const blocos = lista.map(it => {
           const v = versaoDe(rec.catalogo, it.reza, it.idioma);
@@ -208,7 +211,9 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
             }
             corpo = alt;
           }
-          return { it, v, rtl, corpo, tit: rtl ? corpo : fontes.titulo };
+          // título sem letra hebraica (ex.: "TEHILIM 6") vai na fonte de título, como o da tradução
+          const titLatino = rtl && v.titulo && !ehHebraico(v.titulo) && !fontes.titulo.semGlifo(v.titulo).length;
+          return { it, v, rtl, corpo, tit: rtl && !titLatino ? corpo : fontes.titulo };
         });
         const ini = (b: (typeof blocos)[number]) => INICIO_PT[b.it.idioma] ?? 7.5;
         // Leitura leve: texto centralizado, entrelinha aberta, espaço entre parágrafos e margem maior.
@@ -224,7 +229,9 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
             es = blocos.map(b => {
               const size = Math.max(PISO_PT, Math.round(ini(b) * k) / 100);
               const base = (b.rtl ? 12.5 : 8.8) * (lista.length > 1 ? 0.65 : 1);
-              const d = diagrama({ titulo: b.v.titulo, paras: b.v.paragrafos, fonte: b.corpo, fonteTitulo: b.tit, size, tituloSize: Math.max(base * Math.min(1, size / 7.5), size * 1.2), w: caixaW, rtl: b.rtl, leading: b.rtl ? nv.leadHe : nv.lead, paraGap: nv.gap, alinhamento: nv.alinhamento });
+              // no convite o título é discreto, como nos feitos à mão: pouco maior que o texto, na cor dos detalhes
+              const tituloSize = convite ? Math.min(9, Math.max(7, size * (b.rtl ? 0.95 : 1.15))) : Math.max(base * Math.min(1, size / 7.5), size * 1.2);
+              const d = diagrama({ titulo: b.v.titulo, paras: b.v.paragrafos, fonte: b.corpo, fonteTitulo: b.tit, size, tituloSize, w: caixaW, rtl: b.rtl, leading: b.rtl ? nv.leadHe : nv.lead, paraGap: b.rtl && convite ? nv.gap * 0.4 : nv.gap, alinhamento: nv.alinhamento, depoisTitulo: convite ? 1.1 : 0.6 });
               return { d, size };
             });
             if (es.reduce((a, e) => a + e.d.altura, 0) <= caixaH && !es.some(e => e.d.largaDemais)) { cabe = true; break; }
@@ -233,9 +240,10 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
           const menor = Math.min(...es.map(e => e.size));
           const maior = Math.max(...es.map(e => e.size));
           const r = { es, cabe, menor, maior, m, mv, caixaW, caixaH };
-          // fica com o espaçamento mais aberto, a não ser que apertar um pouco deixe a letra bem maior
-          // (olhando a menor e a maior: com hebraico e tradução juntos, a tradução pode estar no mínimo e o hebraico crescer)
+          // fica com o espaçamento mais aberto que já dá uma letra boa; senão, o que deixar a letra maior
+          // (com hebraico e tradução juntos, a tradução pode estar no mínimo e o hebraico ainda crescer)
           if (!melhor || (cabe && (!melhor.cabe || menor > melhor.menor + 0.5 || (menor >= melhor.menor && maior > melhor.maior + 0.5)))) melhor = r;
+          if (cabe && menor >= (convite ? 6.3 : nv.alvo)) { melhor = r; break; }
         }
         const { es, cabe, menor, m, mv, caixaW, caixaH } = melhor!;
         g.size = menor; g.cabe = cabe; g.alerta = menor < ALERTA_PT;
@@ -246,12 +254,17 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
         let yTopo = oy + A - mv - folga;
         es.forEach((e, i) => {
           pc.cor(tm.texto);
-          pc.texto(e.d, x + m, yTopo, caixaW, blocos[i].rtl);
+          pc.texto(e.d, x + m, yTopo, caixaW, blocos[i].rtl, convite ? { titulo: tm.texto, texto: tm.texto } : undefined);
           yTopo -= e.d.altura + sep;
           if (i < es.length - 1) { pc.cor(tm.destaque); pc.linha(x + L / 2 - 8 * MM, yTopo + sep / 2, x + L / 2 + 8 * MM, yTopo + sep / 2, 0.4); }
         });
         pc.cor(tm.destaque);
         if (!convite) pc.ornamento(tm.ornamento, x + L / 2, oy + mt + espOrn / 2 - 1, 18 * MM);
+        else if (rodape && nomeImg) {
+          pc.salva();
+          const h = 3.6 * MM, w = Math.min(L * 0.32, nomeImg.width * h / nomeImg.height), hh = w * nomeImg.height / nomeImg.width;
+          page.drawImage(nomeImg, { x: x + (L - w) / 2, y: oy + mV - 1 * MM, width: w, height: hh });
+        }
         if (!cabe) avisos.push(`${lista.map(it => `A reza ${it.reza} (${it.idioma})`).join(' e ')} não cabe${lista.length > 1 ? 'm' : ''} nem com ${PISO_PT} pt.`);
       } else if (face.tipo === 'capa-monograma') {
         pc.cor(tm.destaque);

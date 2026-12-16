@@ -68,8 +68,10 @@ export class Pincel {
   }
 
   /** Desenha um bloco diagramado. (x0, yTopo) = canto superior esquerdo da caixa. */
-  texto(d: Bloco, x0: number, yTopo: number, w: number, _rtl?: boolean) {
+  texto(d: Bloco, x0: number, yTopo: number, w: number, _rtl?: boolean, cores?: { titulo: RGB; texto: RGB }) {
+    let corAtual: boolean | null = null;
     for (const l of d.linhas) {
+      if (cores && corAtual !== !!l.titulo) { corAtual = !!l.titulo; this.cor(l.titulo ? cores.titulo : cores.texto); }
       const rtl = l.rtl;
       const key = this.chaves.get(l.f);
       if (!key) throw new Error(`fonte não registrada: ${l.f.nome}`);
