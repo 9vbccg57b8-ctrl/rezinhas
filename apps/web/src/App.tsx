@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { FORMATOS, medidas, formato as getFormato, formatosDo } from '@rezinhas/engine/formatos.ts';
 import { TEMAS } from '@rezinhas/engine/temas.ts';
 import { MOLDURAS, CATEGORIAS } from '@rezinhas/engine/molduras.ts';
-import { GRAFICAS, PRAZO, AVISO_GRAFICAS, estimativa, reais, type Grafica } from './graficas.ts';
+import { graficasDo, SELO, PRAZO, AVISO_GRAFICAS, estimativa, reais, type Grafica } from './graficas.ts';
 import { dataHebraica, dataCivil } from '@rezinhas/engine/datas.ts';
 import type { Projeto } from '@rezinhas/engine/pdf.ts';
 import { useProjeto, paineis, produtoDe, usaMoldura, usaConvite, type EstadoProjeto } from './estado.ts';
@@ -654,9 +654,9 @@ function PassoBaixar({ s, muda }: P) {
         <label className="rotulo">Quantidade<input className="campo" type="number" min={1} inputMode="numeric" value={s.quantidade} onChange={e => muda({ quantidade: Math.max(1, Number(e.target.value) || 1) })} /></label>
         <p className="ajuda">Estimativa: cerca de {reais(est.unidade)} por unidade, uns {reais(est.total)} no total. {PRAZO}. O valor final é o da gráfica.</p>
         <div className="graficas">
-          {GRAFICAS.map(g => (
+          {graficasDo(s.evento).map(g => (
             <button key={g.id} className={'grafica' + (pendente?.id === g.id ? ' aberta' : '')} disabled={!aprovado} onClick={() => cota(g)}>
-              {g.selo && <span className="selo">{g.selo}</span>}
+              {g.maisUsadaEm?.includes(s.evento) && <span className="selo">{SELO}</span>}
               <b>Cotar com {g.nome}</b>
               <small>{[g.atendente && `fale com ${g.atendente}`, g.local].filter(Boolean).join(' · ')}{' · '}<span className="tel">{g.telefone}</span></small>
             </button>

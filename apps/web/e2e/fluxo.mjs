@@ -65,7 +65,8 @@ await page.evaluate(() => { window.__abriu = []; window.open = u => { window.__a
 await page.click('button.grafica');
 await page.waitForSelector('.passo-pdf');
 const abriu = await page.evaluate(() => window.__abriu[0] ?? '');
-const whatsOk = abriu.startsWith('https://wa.me/551131460640?text=') && decodeURIComponent(abriu).includes('Olá, Mayara!');
+const selo1 = await page.$eval('button.grafica', b => b.textContent);
+const whatsOk = abriu.startsWith('https://wa.me/5511983520479?text=') && decodeURIComponent(abriu).includes('Olá, Roberto!') && selo1.startsWith('Mais utilizadaCotar com PR');
 await (await page.$('.graficas')).evaluate(e => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -300); });
 await page.screenshot({ path: '../../out/e2e_6f_graficas.png' });
 

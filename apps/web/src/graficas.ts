@@ -11,15 +11,24 @@ export interface Grafica {
   /** Primeiro nome de quem atende, para a saudação. */
   atendente?: string;
   local?: string;
-  selo?: string;
+  /** Eventos em que esta gráfica vem primeiro, com o selo "Mais utilizada" (pedido da Tally, 16/12/2026). */
+  maisUsadaEm?: string[];
 }
 
 export const GRAFICAS: Grafica[] = [
-  { id: 'alphagraphics-jardins', nome: 'AlphaGraphics Jardins', whatsapp: '551131460640', telefone: '(11) 3146-0640', atendente: 'Mayara', local: 'Jardins, São Paulo', selo: 'Mais utilizada' },
-  { id: 'pr-artes-graficas', nome: 'PR Artes Gráficas', whatsapp: '5511983520479', telefone: '(11) 98352-0479', atendente: 'Roberto', local: 'São Paulo' },
+  { id: 'alphagraphics-jardins', nome: 'AlphaGraphics Jardins', whatsapp: '551131460640', telefone: '(11) 3146-0640', atendente: 'Mayara', local: 'Jardins, São Paulo', maisUsadaEm: ['brit-mila'] },
+  { id: 'pr-artes-graficas', nome: 'PR Artes Gráficas', whatsapp: '5511983520479', telefone: '(11) 98352-0479', atendente: 'Roberto', local: 'São Paulo', maisUsadaEm: ['casamento'] },
   { id: 'inprima-reboucas', nome: 'InPrima Rebouças', whatsapp: '5511956938672', telefone: '(11) 95693-8672', atendente: 'Samantha', local: 'Av. Rebouças, 2885, São Paulo' },
   { id: 'grafica-2954-6364', nome: 'Gráfica (11) 2954-6364', whatsapp: '551129546364', telefone: '(11) 2954-6364', local: 'São Paulo' },
 ];
+
+export const SELO = 'Mais utilizada';
+
+/** Lista na ordem do evento: a mais utilizada nele vem primeiro. */
+export function graficasDo(evento: string): Grafica[] {
+  const primeiro = GRAFICAS.filter(g => g.maisUsadaEm?.includes(evento));
+  return [...primeiro, ...GRAFICAS.filter(g => !primeiro.includes(g))];
+}
 
 export const PRAZO = 'Prazo até 3 dias úteis';
 export const AVISO_GRAFICAS = 'Não é uma recomendação. Sugerimos pedir uma impressão de teste antes de imprimir as demais.';

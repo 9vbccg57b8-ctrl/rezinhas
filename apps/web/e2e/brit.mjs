@@ -35,8 +35,8 @@ for (const formato of ['Livreto', 'Cartão']) {
   await shot('6_' + formato.toLowerCase());
   const t = await texto();
   const [baixar] = await page.$$('xpath/.//button[contains(., "Baixar PDF")]');
-  resultado[formato] = { liberado: !(await baixar.evaluate(b => b.disabled)), falhas: await page.$$eval('.checklist li.falha', l => l.map(x => x.textContent)), revisao: t.includes('Texto em revisão'), msg: (await page.$eval('.mensagem', e => e.textContent)).split('\n')[0] };
+  resultado[formato] = { liberado: !(await baixar.evaluate(b => b.disabled)), falhas: await page.$$eval('.checklist li.falha', l => l.map(x => x.textContent)), grafica1: await page.$eval('button.grafica', b => b.textContent.slice(0, 45)), revisao: t.includes('Texto em revisão'), msg: (await page.$eval('.mensagem', e => e.textContent)).split('\n')[0] };
 }
 console.log(JSON.stringify({ resultado, erros }, null, 1));
 await browser.close(); srv.httpServer.close();
-process.exit(Object.values(resultado).every(r => r.liberado) && !erros.length ? 0 : 1);
+process.exit(Object.values(resultado).every(r => r.liberado && r.grafica1.startsWith('Mais utilizadaCotar com AlphaGraphics')) && !erros.length ? 0 : 1);
