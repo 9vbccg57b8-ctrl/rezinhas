@@ -60,6 +60,15 @@ const lista = await page.$$eval('.checklist li', ls => ls.map(l => [l.className,
 const liberado = await page.$eval('button.grafica', b => !b.disabled);
 const msg = await page.$eval('.mensagem', e => e.textContent);
 
+// gráficas: o 1º toque abre o WhatsApp da gráfica com a mensagem; depois aparece o botão do PDF
+await page.evaluate(() => { window.__abriu = []; window.open = u => { window.__abriu.push(u); return null; }; });
+await page.click('button.grafica');
+await page.waitForSelector('.passo-pdf');
+const abriu = await page.evaluate(() => window.__abriu[0] ?? '');
+const whatsOk = abriu.startsWith('https://wa.me/551131460640?text=') && decodeURIComponent(abriu).includes('Olá, Mayara!');
+await (await page.$('.graficas')).evaluate(e => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -300); });
+await page.screenshot({ path: '../../out/e2e_6f_graficas.png' });
+
 // página que o QR code abre
 const link = await page.$eval('.ajuda a[href*="#/ler"]', a => a.href);
 const p2 = await browser.newPage();
@@ -69,7 +78,7 @@ await p2.waitForSelector('.ler article');
 await p2.screenshot({ path: '../../out/e2e_7_ler.png' });
 const artigos = await p2.$$eval('.ler article', a => a.length);
 
-console.log(JSON.stringify({ medidor, msAteVerificar: ms, lista, liberado, artigos, msg: msg.split('\n').slice(0, 4), erros }, null, 1));
+console.log(JSON.stringify({ medidor, msAteVerificar: ms, lista, liberado, whatsOk, artigos, msg: msg.split('\n').slice(0, 4), erros }, null, 1));
 await browser.close();
 await srv.close();
-process.exit(liberado && lista.every(([c]) => c === 'ok') && artigos === 6 && !erros.length ? 0 : 1);
+process.exit(liberado && whatsOk && lista.every(([c]) => c === 'ok') && artigos === 6 && !erros.length ? 0 : 1);

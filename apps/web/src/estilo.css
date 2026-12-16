@@ -140,3 +140,9 @@ details.conferido summary { min-height: 44px; display: flex; align-items: center
 .topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .voltar-inicio { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--tinta); border-radius: 18px; color: var(--tinta); background: #fff; font-weight: 600; font-size: 15px; text-decoration: none; }
 .voltar-inicio:active { background: #f1ece3; }
+.grafica { position: relative; }
+.grafica .selo { align-self: flex-start; font-size: 12px; font-weight: 700; background: #fff; color: #1f7a4d; border-radius: 10px; padding: 1px 8px; margin-bottom: 2px; }
+.grafica.aberta { box-shadow: 0 0 0 3px #9fd8b8; }
+.passo-pdf { margin-top: 12px; padding: 12px 14px; border-radius: var(--raio); background: #eef7f1; border: 1px solid #9fd8b8; }
+.passo-pdf p { margin: 0 0 10px; }
+.grafica .tel { white-space: nowrap; }

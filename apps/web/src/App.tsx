@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { FORMATOS, medidas, formato as getFormato, formatosDo } from '@rezinhas/engine/formatos.ts';
 import { TEMAS } from '@rezinhas/engine/temas.ts';
 import { MOLDURAS, CATEGORIAS } from '@rezinhas/engine/molduras.ts';
-import { GRAFICAS, type Grafica } from './graficas.ts';
+import { GRAFICAS, PRAZO, AVISO_GRAFICAS, estimativa, reais, type Grafica } from './graficas.ts';
 import { dataHebraica, dataCivil } from '@rezinhas/engine/datas.ts';
 import type { Projeto } from '@rezinhas/engine/pdf.ts';
 import { useProjeto, paineis, produtoDe, usaMoldura, usaConvite, type EstadoProjeto } from './estado.ts';
@@ -586,6 +586,7 @@ function pede(pedido: PedidoWorker): Promise<RespostaWorker> {
 function PassoBaixar({ s, muda }: P) {
   const [r, setR] = useState<RespostaWorker | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [pendente, setPendente] = useState<Grafica | null>(null);
   const [dica, setDica] = useState('');
   const [pn, setPn] = useState<Paineis | null>(null);
   const projeto = useMemo(() => paraProjeto(s), [s.rezas, s.idiomas, s.montagem, s.formato, s.tema, s.categoria, s.moldura, s.destaque, s.corTexto, s.corFundo, s.semFundo, s.monograma, s.imagemFundo, s.nomeImagem, s.capa, s.qr]);
@@ -609,22 +610,28 @@ function PassoBaixar({ s, muda }: P) {
     a.href = url; a.download = nome;
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
-  // Pedir orçamento: no celular, abre o compartilhar com o PDF e a mensagem (a pessoa escolhe o WhatsApp e a gráfica).
-  // Onde não dá para compartilhar arquivo, baixa o PDF e abre o WhatsApp só com a mensagem.
-  const cota = async (g: Grafica) => {
+  // Pedir orçamento em dois toques: 1) abre a conversa com a gráfica já com a mensagem;
+  // 2) manda o PDF (no celular, pelo compartilhar: a conversa recém-aberta aparece no topo do WhatsApp).
+  // O wa.me só leva texto, por isso o PDF vai no segundo toque.
+  const cota = (g: Grafica) => {
+    const saudacao = g.atendente ? `Olá, ${g.atendente}!` : 'Olá!';
+    const texto = `${saudacao} ${r!.mensagem!.replace(/^Olá!\s*/, '')}`;
+    window.open(`https://wa.me/${g.whatsapp}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+    navigator.clipboard?.writeText(texto).catch(() => { /* sem permissão: a mensagem já vai no link */ });
+    setPendente(g);
     setDica('');
-    const texto = `Olá, ${g.nome}! ${r!.mensagem!.replace(/^Olá!\s*/, '')}`;
+  };
+  const mandaPdf = async () => {
     const arquivo = new File([blob()], nome, { type: 'application/pdf' });
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     if (nav.canShare?.({ files: [arquivo] })) {
-      try { await nav.share({ files: [arquivo], text: texto }); return; }
+      try { await nav.share({ files: [arquivo] }); return; }
       catch (e: any) { if (e?.name === 'AbortError') return; }
     }
     await baixa();
-    try { await navigator.clipboard.writeText(texto); } catch { /* sem permissão: a mensagem segue no link */ }
-    window.open(`https://wa.me/${g.whatsapp ?? ''}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
-    setDica('O PDF foi baixado. No WhatsApp, toque no clipe 📎 e anexe o arquivo antes de enviar.');
+    setDica(`O PDF foi baixado. Na conversa com ${pendente?.nome ?? 'a gráfica'}, toque no clipe 📎 e anexe o arquivo.`);
   };
+  const est = estimativa(s.quantidade);
   const falhas = r?.verificacoes?.filter(v => !v.ok) ?? [];
   return (
     <section>
@@ -645,15 +652,21 @@ function PassoBaixar({ s, muda }: P) {
 
         <h2>Pedir orçamento</h2>
         <label className="rotulo">Quantidade<input className="campo" type="number" min={1} inputMode="numeric" value={s.quantidade} onChange={e => muda({ quantidade: Math.max(1, Number(e.target.value) || 1) })} /></label>
+        <p className="ajuda">Estimativa: cerca de {reais(est.unidade)} por unidade, uns {reais(est.total)} no total. {PRAZO}. O valor final é o da gráfica.</p>
         <div className="graficas">
           {GRAFICAS.map(g => (
-            <button key={g.id} className="grafica" disabled={!aprovado} onClick={() => cota(g)}>
+            <button key={g.id} className={'grafica' + (pendente?.id === g.id ? ' aberta' : '')} disabled={!aprovado} onClick={() => cota(g)}>
+              {g.selo && <span className="selo">{g.selo}</span>}
               <b>Cotar com {g.nome}</b>
-              <small>{g.preco} · {g.prazo}</small>
+              <small>{[g.atendente && `fale com ${g.atendente}`, g.local].filter(Boolean).join(' · ')}{' · '}<span className="tel">{g.telefone}</span></small>
             </button>
           ))}
         </div>
-        <p className="ajuda">Abre o WhatsApp com a mensagem pronta e o PDF para você mandar.</p>
+        <p className="ajuda">{AVISO_GRAFICAS}</p>
+        {pendente && <div className="passo-pdf">
+          <p><b>Falta o PDF.</b> A conversa com {pendente.nome} abriu com a mensagem pronta. Agora mande o arquivo:</p>
+          <button className="primario" onClick={mandaPdf}>Enviar o PDF</button>
+        </div>}
         {dica && <p className="aviso">{dica}</p>}
         <div className="opcoes compactas">
           <button className="secundario" disabled={!aprovado} onClick={baixa}>Baixar PDF</button>
