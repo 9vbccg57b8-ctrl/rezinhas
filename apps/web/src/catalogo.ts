@@ -17,17 +17,20 @@ export const rezasDoEvento = (evento: string) => Object.values(CATALOGO).filter(
 
 export const URL_FONTES = { hebraico: urlHebraica, 'Crimson Text': urlCorpo, Cardo: urlTitulo };
 
-export interface Evento { id: string; nome: string; disponivel: boolean; produto?: string; pendentes?: string[] }
+export type Produto = 'sanfona' | 'livreto' | 'cartao';
+export interface Evento { id: string; nome: string; disponivel: boolean; produto?: string; produtos: Produto[]; formatoPadrao: string; pendentes?: string[] }
 export const EVENTOS: Evento[] = [
-  { id: 'casamento', nome: 'Casamento', disponivel: true, produto: 'sanfona' },
-  // As rezas do brit (tehilim-6 e reza-choro) estão em revisão do hebraico e entram quando os JSON forem aprovados.
-  { id: 'brit-mila', nome: 'Brit milá', disponivel: true, produto: 'livreto ou cartão', pendentes: ['Tehilim 6 (Salmo 6)', 'Reza do choro (Yehi Ratson)'] },
-  { id: 'bar-mitzva', nome: 'Bar/bat mitzvá', disponivel: false },
-  { id: 'outro', nome: 'Outro', disponivel: false },
+  { id: 'casamento', nome: 'Casamento', disponivel: true, produto: 'sanfona', produtos: ['sanfona'], formatoPadrao: 'compacta' },
+  { id: 'brit-mila', nome: 'Brit milá', disponivel: true, produto: 'livreto ou cartão', produtos: ['livreto', 'cartao'], formatoPadrao: 'livreto' },
+  { id: 'bar-mitzva', nome: 'Bar/bat mitzvá', disponivel: false, produtos: ['sanfona'], formatoPadrao: 'compacta' },
+  { id: 'outro', nome: 'Outro', disponivel: false, produtos: ['sanfona'], formatoPadrao: 'compacta' },
 ];
 
 /** Nome da reza na tela, sempre no mesmo padrão (só a primeira letra maiúscula). Não muda o texto que vai no PDF. */
 export const nomeNaTela = (n: string) => { const m = n.trim().toLocaleLowerCase('pt-BR'); return m.charAt(0).toLocaleUpperCase('pt-BR') + m.slice(1); };
+
+/** Versões ainda não revisadas, para o aviso na tela. */
+export const emRevisao = (ids: string[], idiomas: string[]) => ids.flatMap(id => (CATALOGO[id]?.versoes ?? []).filter(v => idiomas.includes(v.idioma) && v.status === 'rascunho').map(v => ({ id, idioma: v.idioma, nome: CATALOGO[id].nome.pt })));
 
 export const IDIOMAS: Record<string, string> = { he: 'Hebraico', pt: 'Português', es: 'Espanhol' };
 

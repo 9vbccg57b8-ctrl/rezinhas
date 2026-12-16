@@ -1,0 +1,50 @@
+{
+  "id": "reza-choro",
+  "nome": {
+    "pt": "Reza para durante o choro do neném"
+  },
+  "eventos": [
+    "brit-mila"
+  ],
+  "ordemSugerida": 2,
+  "origem": "livretos do brit Kattan (Tally & Joe; Charles & Leah)",
+  "observacoes": [],
+  "versoes": [
+    {
+      "idioma": "he",
+      "costume": "geral",
+      "titulo": "REZA PARA DURANTE O CHORO DO NENÉM",
+      "paragrafos": [
+        "יְהִי רָצוֹן מִלְּפָנֶיךָ ה׳ אֱלוֹקֵינוּ וֵאלֹקֵי אֲבוֹתֵינוּ שֶׁנִּהְיֶה אָנוּ וּבְנֵי בֵיתֵינוּ בְּרִיאִים וַחֲזָקִים בְּפַרְנָסָה וְהַצְלָחָה וְשָׁלוֹם וְכָל טוֹב לְעָבְדְּךָ בֶּאֱמֶת וּבְשִׂמְחָה, וְיוּכְלַל תְּפִלָּתִי עִם בְּכִיַּת הַיֶּלֶד, וִיקֻיַּם בִּי הַפָּסוּק: שָׁמַע ה׳ תְּחִנָּתִי, ה׳ תְּפִלָּתִי יִקָּח: וִימַלֵּא הַשֵּׁם יִתְבָּרַךְ כָּל מִשְׁאֲלוֹת לִבֵּנוּ לְטוֹבָה:"
+      ],
+      "fonteDoTexto": "brit_tally_joe_e_charles_leah.zip, textos/he.json (nikud feito por um chat anterior sobre o texto do briefing)",
+      "tradutor": null,
+      "licenca": "não confirmada",
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "ה׳",
+      "avisos": [
+        "3 palavras perderam letras em relação ao briefing (בכיית, ויקויים, תפילתי); aguardando a confirmação da Tally"
+      ],
+      "sha256": "490adb284b9c0064be10433ff9badbc83af539640eca352c744c802fea5184fa"
+    },
+    {
+      "idioma": "pt",
+      "costume": "geral",
+      "titulo": "REZA PARA DURANTE O CHORO DO NENÉM – TRADUÇÃO",
+      "paragrafos": [
+        "Seja a Tua vontade, ó Eterno, nosso D’us e D’us de nossos pais, que nós e todos os de nossa casa sejamos sadios e fortes, com sustento, êxito, paz e todo bem, para Te servirmos em verdade e com alegria. Que minha prece seja incluída junto ao choro desta criança, e que se cumpra em mim o versículo: “Ouviu o Eterno minha súplica, o Eterno aceitará minha oração.” E que o Nome, bendito seja, satisfaça todos os anseios de nosso coração para o bem."
+      ],
+      "fonteDoTexto": "brit_tally_joe_e_charles_leah.zip, textos/pt.json (briefing da família)",
+      "tradutor": "Tally",
+      "licenca": "autorizada pela Tally",
+      "revisor": "Tally",
+      "dataRevisao": "2026-12-15",
+      "status": "revisado",
+      "nomeDivino": "Eterno, D’us",
+      "avisos": [],
+      "sha256": "c1468aae007cc3a50073cf67d55034d3323cfdcf04a19a5e4a69181e54cb9e87"
+    }
+  ]
+}

@@ -4,9 +4,9 @@
 import { PDFDocument, pushGraphicsState, popGraphicsState, rectangle, clip, endPath, type PDFName, type PDFImage, type PDFPage } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import qrcode from 'qrcode-generator';
-import { Fonte, MM, diagrama, encaixa, ehHebraico, type Bloco } from './texto.ts';
+import { Fonte, MM, diagrama, ehHebraico, type Bloco } from './texto.ts';
 import { Pincel } from './desenho.ts';
-import { impoe, type Face, type Imposicao, type Montagem } from './imposicao.ts';
+import { impoe, impoeLivreto, impoeCartao, type Face, type Imposicao, type Montagem } from './imposicao.ts';
 import { formato, medidas, type Formato, type Medidas } from './formatos.ts';
 import { tema as getTema, hex, type Tema, type RGB } from './temas.ts';
 
@@ -24,6 +24,7 @@ export interface Projeto {
   montagem: Montagem;
   formato: string;
   tema: string;
+  produto?: 'sanfona' | 'livreto' | 'cartao';   // padrão: o do formato
   cores?: { texto?: string; destaque?: string; fundo?: string | null };
   capa: {
     evento: string;
@@ -91,7 +92,10 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
     destaque: p.cores?.destaque ? hex(p.cores.destaque) : base.destaque,
     fundo: p.cores && 'fundo' in p.cores ? (p.cores.fundo ? hex(p.cores.fundo) : null) : base.fundo,
   };
-  const imp = impoe({ rezas: p.rezas, idiomas: p.idiomas, montagem: p.montagem });
+  const produto = p.produto ?? fmt.produto ?? 'sanfona';
+  if ((fmt.produto ?? 'sanfona') !== produto) throw new Error(`o formato ${fmt.id} não é de ${produto}`);
+  const pedido = { rezas: p.rezas, idiomas: p.idiomas, montagem: p.montagem };
+  const imp = produto === 'livreto' ? impoeLivreto(pedido) : produto === 'cartao' ? impoeCartao(pedido) : impoe(pedido);
   const N = imp.N;
   const med = medidas(fmt, N);
   const avisos = [...imp.avisos];
@@ -157,24 +161,55 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
         if (tm.moldura === 'dupla') pc.retangulo(x + r + 1.6, oy + r + 1.6, L - 2 * r - 3.2, A - 2 * r - 3.2, false, 0.2);
       }
       if (face.tipo === 'reza') {
-        const v = versaoDe(rec.catalogo, face.reza, face.idioma);
-        const rtl = face.idioma === 'he';
+        const lista = [{ reza: face.reza, idioma: face.idioma }, ...(face.mais ?? [])];
         const caixaW = L - 2 * mt;
         const espOrn = 5 * MM; // espaço do ornamento embaixo
-        const caixaH = A - 2 * mt - espOrn;
-        const corpo = rtl ? fontes.he : fontes.corpo;
-        const tit = rtl ? fontes.he : fontes.titulo;
-        const e = encaixa({
-          titulo: v.titulo, paras: v.paragrafos, fonte: corpo, fonteTitulo: tit,
-          tituloSize: rtl ? 12.5 : 8.8, w: caixaW, rtl, leading: rtl ? 1.4 : 1.24, paraGap: 0.35,
-        }, INICIO_PT[face.idioma] ?? 7.5, PISO_PT, caixaH);
-        g.size = e.size; g.cabe = e.cabe; g.alerta = e.size < ALERTA_PT;
-        g.esperado = [v.titulo, ...v.paragrafos].join(' ');
-        pc.cor(tm.texto);
-        pc.texto(e, x + mt, oy + A - mt, caixaW, rtl);
+        const sep = 4 * MM;    // entre dois textos na mesma página
+        const caixaH = A - 2 * mt - espOrn - sep * (lista.length - 1);
+        const blocos = lista.map(it => {
+          const v = versaoDe(rec.catalogo, it.reza, it.idioma);
+          const rtl = it.idioma === 'he';
+          // o hebraico usa a fonte do tema; se ela não tiver algum sinal (ex.: te'amim), usa a primeira que tiver todos
+          let corpo = rtl ? fontes.he : fontes.corpo;
+          if (rtl) {
+            const txt = [v.titulo, ...v.paragrafos].join(' ');
+            const alt = [fontes.he, fontes.titulo, fontes.capa, fontes.corpo].find(f => !f.semGlifo(txt).length);
+            if (!alt) throw new Error(`nenhuma fonte tem todos os sinais da reza ${it.reza} (${it.idioma}): ${fontes.he.semGlifo(txt).map((c: string) => 'U+' + c.codePointAt(0)!.toString(16).toUpperCase()).join(', ')}`);
+            if (alt !== fontes.he) {
+              const k = (['titulo', 'capa', 'corpo'] as const).find(k => fontes[k] === alt)!;
+              avisos.push(`A reza ${it.reza} (hebraico) usa a fonte ${tm.fontes[k]}, porque a fonte hebraica escolhida não tem todos os sinais (te'amim).`);
+            }
+            corpo = alt;
+          }
+          const tit = rtl ? corpo : fontes.titulo;
+          return { it, v, rtl, op: { titulo: v.titulo, paras: v.paragrafos, fonte: corpo, fonteTitulo: tit, tituloSize: rtl ? 12.5 : 8.8, w: caixaW, rtl, leading: rtl ? 1.4 : 1.24, paraGap: 0.35 } };
+        });
+        // um só texto: o maior corpo que cabe. Vários: a mesma escala para todos, até caberem juntos
+        let es: Array<{ d: Bloco; size: number }> = [];
+        let cabe = false;
+        const ini = (b: (typeof blocos)[number]) => INICIO_PT[b.it.idioma] ?? 7.5;
+        for (let k = 100; k >= 30; k--) {
+          es = blocos.map(b => { const size = Math.max(PISO_PT, Math.round(ini(b) * k) / 100); return { d: diagrama({ ...b.op, size }), size }; });
+          const alt = es.reduce((a, e) => a + e.d.altura, 0);
+          if (alt <= caixaH && !es.some(e => e.d.largaDemais)) { cabe = true; break; }
+          if (es.every(e => e.size <= PISO_PT)) break;
+        }
+        const menor = Math.min(...es.map(e => e.size));
+        g.size = menor; g.cabe = cabe; g.alerta = menor < ALERTA_PT;
+        g.esperado = blocos.map(b => [b.v.titulo, ...b.v.paragrafos].join(' ')).join(' ');
+        const totalH = es.reduce((a, e) => a + e.d.altura, 0) + sep * (es.length - 1);
+        // vários textos na mesma página: o conjunto fica centrado na altura
+        const folga = lista.length > 1 ? Math.max(0, (caixaH + sep * (es.length - 1) - totalH) / 2) : 0;
+        let yTopo = oy + A - mt - folga;
+        es.forEach((e, i) => {
+          pc.cor(tm.texto);
+          pc.texto(e.d, x + mt, yTopo, caixaW, blocos[i].rtl);
+          yTopo -= e.d.altura + sep;
+          if (i < es.length - 1) { pc.cor(tm.destaque); pc.linha(x + L / 2 - 8 * MM, yTopo + sep / 2, x + L / 2 + 8 * MM, yTopo + sep / 2, 0.4); }
+        });
         pc.cor(tm.destaque);
         pc.ornamento(tm.ornamento, x + L / 2, oy + mt + espOrn / 2 - 1, 18 * MM);
-        if (!e.cabe) avisos.push(`A reza ${face.reza} (${face.idioma}) não cabe nem com ${PISO_PT} pt.`);
+        if (!cabe) avisos.push(`${lista.map(it => `A reza ${it.reza} (${it.idioma})`).join(' e ')} não cabe${lista.length > 1 ? 'm' : ''} nem com ${PISO_PT} pt.`);
       } else if (face.tipo === 'capa-monograma') {
         pc.cor(tm.destaque);
         const mono = p.capa.monograma;

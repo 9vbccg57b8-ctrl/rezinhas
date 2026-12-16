@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FORMATOS, medidas, formato as getFormato } from '@rezinhas/engine/formatos.ts';
+import { FORMATOS, medidas, formato as getFormato, formatosDo } from '@rezinhas/engine/formatos.ts';
 import { TEMAS } from '@rezinhas/engine/temas.ts';
 import { dataHebraica, dataCivil } from '@rezinhas/engine/datas.ts';
 import type { Projeto } from '@rezinhas/engine/pdf.ts';
-import { useProjeto, paineis, type EstadoProjeto } from './estado.ts';
-import { EVENTOS, rezasDoEvento, nomeNaTela } from './catalogo.ts';
+import { useProjeto, paineis, produtoDe, type EstadoProjeto } from './estado.ts';
+import { EVENTOS, rezasDoEvento, nomeNaTela, emRevisao } from './catalogo.ts';
 import type { RespostaWorker, PedidoWorker } from './gerador.worker.ts';
 import { Previa } from './Previa.tsx';
 import { Sanfona3D, PainelAPainel, recortaPaineis, type Paineis } from './Sanfona3D.tsx';
@@ -38,7 +38,7 @@ function Wizard() {
   const { s, muda, recomeca } = useProjeto();
   const vai = (p: number) => { muda({ passo: Math.max(0, Math.min(PASSOS.length - 1, p)) }); scrollTo(0, 0); };
   const evento = EVENTOS.find(e => e.id === s.evento);
-  const podeSeguir = [!evento?.pendentes, s.rezas.length > 0 && s.idiomas.length > 0, true, true, s.capa.nomes.trim().length > 0, true][s.passo];
+  const podeSeguir = [!evento?.pendentes, s.rezas.length > 0 && s.idiomas.length > 0, true, true, produtoDe(s) === 'cartao' || s.capa.nomes.trim().length > 0, true][s.passo];
   const [apagar, setApagar] = useState(false);
   return (
     <div className="app">
@@ -74,7 +74,7 @@ function PassoEvento({ s, muda }: P) {
       <div className="opcoes">
         {EVENTOS.map(e => (
           <button key={e.id} className={'opcao' + (s.evento === e.id ? ' marcada' : '')} disabled={!e.disponivel}
-            onClick={() => muda({ evento: e.id, rezas: rezasDoEvento(e.id).map(r => r.id), capa: { ...s.capa, evento: e.nome } })}>
+            onClick={() => muda({ evento: e.id, rezas: rezasDoEvento(e.id).map(r => r.id), capa: { ...s.capa, evento: e.nome }, ...(e.produtos.includes(produtoDe(s)) ? {} : { formato: e.formatoPadrao, montagem: 'A' as const }) })}>
             <span>{e.nome}{!e.disponivel ? <small>em breve</small> : e.produto && <small>{e.produto}</small>}</span>
           </button>
         ))}
@@ -116,31 +116,35 @@ function PassoRezas({ s, muda }: P) {
       <div className="opcoes compactas">
         {COMBOS.map(c => <button key={c.id} className={'opcao' + (combo === c.id ? ' marcada' : '')} onClick={() => muda({ idiomas: c.idiomas, montagem: c.idiomas.length === 2 ? s.montagem : 'A' })}>{c.rotulo}</button>)}
       </div>
-      {s.idiomas.length === 2 && (
+      {s.idiomas.length === 2 && produtoDe(s) === 'sanfona' && (
         <label className="item">
           <input type="checkbox" checked={s.montagem === 'B'} onChange={e => muda({ montagem: e.target.checked ? 'B' : 'A' })} />
           <span>Tradução bem atrás de cada reza <small>(usa um painel a mais)</small></span>
         </label>
       )}
+      <AvisoRevisao s={s} />
       <div className="medidor" aria-live="polite">
-        {N ? <>Vai dar <b>{N} painéis</b>{med && <> · aberta {Math.round(med.abertaL / 10)} cm</>}</> : 'Escolha pelo menos uma reza.'}
+        {!N ? 'Escolha pelo menos uma reza.' : produtoDe(s) === 'livreto' ? <>Vai dar um <b>livreto de 4 páginas</b></> : produtoDe(s) === 'cartao' ? <>Vai dar um <b>cartão frente e verso</b></> : <>Vai dar <b>{N} painéis</b>{med && <> · aberta {Math.round(med.abertaL / 10)} cm</>}</>}
       </div>
     </section>
   );
 }
 
-const RECOMENDADO = 'compacta';
+const RECOMENDADO = ['compacta', 'livreto'];
 const TXT_FORMATO: Record<string, string> = {
   compacta: 'Estreita e alta. Cabe na mão e na bolsa e sai em qualquer gráfica, 2 por folha.',
   classica: 'Mais larga e mais baixa. Fica mais comprida aberta.',
   grande: 'Mais larga e mais alta, com a letra maior. Precisa de folha longa, que nem toda gráfica tem.',
+  livreto: 'Uma folha dobrada ao meio: capa, duas páginas por dentro e a contracapa. Pequeno, cabe na mão.',
+  cartao: 'Um cartão quadrado, sem dobra: uma reza de cada lado. Mais fácil de imprimir.',
 };
 
 function PassoTamanho({ s, muda }: P) {
-  const N = paineis(s) ?? 7;
+  const ev = EVENTOS.find(e => e.id === s.evento);
+  const lista = (ev?.produtos ?? ['sanfona']).flatMap(pr => formatosDo(pr));
   const projeto = useMemo(() => paraProjeto(s), [s.rezas, s.idiomas, s.montagem, s.tema]);
   const [med, setMed] = useState<RespostaWorker['medicoes'] | null>(null);
-  useEffect(() => { let vivo = true; setMed(null); mede(projeto, FORMATOS.map(f => f.id)).then(r => vivo && setMed(r.medicoes ?? [])); return () => { vivo = false; }; }, [projeto]);
+  useEffect(() => { let vivo = true; setMed(null); mede(projeto, lista.map(f => f.id)).then(r => vivo && setMed(r.medicoes ?? [])); return () => { vivo = false; }; }, [projeto, s.evento]);
   const nomeId: Record<string, string> = { he: 'hebraico', pt: 'português', es: 'espanhol' };
   const maior = med?.length ? Math.max(...med.map(m => Math.min(...Object.values(m.menor)))) : 0;
   return (
@@ -148,17 +152,18 @@ function PassoTamanho({ s, muda }: P) {
       <h1>Qual tamanho?</h1>
       <p className="ajuda">A letra se ajusta sozinha para as rezas caberem. Quanto maior o tamanho, maior a letra.</p>
       <div className="opcoes">
-        {FORMATOS.map(f => {
-          const m = medidas(f, N);
+        {lista.map(f => {
           const me = med?.find(x => x.formato === f.id);
+          const m = medidas(f, me?.N ?? paineis({ ...s, formato: f.id }) ?? 7);
           const menorPt = me ? Math.min(...Object.values(me.menor)) : 0;
           return (
             <button key={f.id} className={'opcao grande' + (s.formato === f.id ? ' marcada' : '')} onClick={() => muda({ formato: f.id })}>
               <span className="desenho" style={{ width: f.painelL * 0.5, height: f.painelA * 0.5 }} aria-hidden />
               <span>
-                {f.rotulo.split(':')[0]}{f.id === RECOMENDADO && <em className="selo">Recomendado</em>}
-                <small>{(f.painelL / 10).toLocaleString('pt-BR')} × {(f.painelA / 10).toLocaleString('pt-BR')} cm fechada · {(m.abertaL / 10).toLocaleString('pt-BR')} cm aberta</small>
+                {f.rotulo.split(':')[0]}{RECOMENDADO.includes(f.id) && <em className="selo">Recomendado</em>}
+                <small>{(f.painelL / 10).toLocaleString('pt-BR')} × {(f.painelA / 10).toLocaleString('pt-BR')} cm{f.produto === 'cartao' ? '' : ` fechad${f.produto === 'livreto' ? 'o' : 'a'} · ${(m.abertaL / 10).toLocaleString('pt-BR')} cm abert${f.produto === 'livreto' ? 'o' : 'a'}`}</small>
                 <small>{TXT_FORMATO[f.id]}</small>
+                {me && !me.cabe && <small className="erro">As rezas escolhidas não cabem neste tamanho.</small>}
                 <small><b>Letra:</b> {me ? Object.entries(me.menor).map(([k, v]) => `${nomeId[k] ?? k} ${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} pt`).join(' · ') + (menorPt === maior && med!.length > 1 ? ' (a maior)' : '') : 'calculando…'}</small>
                 <small><b>Gráfica:</b> {m.folha ? `${m.folha.id === 'longa' ? 'precisa de folha longa' : 'folha comum'} ${m.folha.rotulo.replace(/^[^(]*/, '')}, ${m.porFolha} por folha` : 'grande demais para as folhas comuns'}</small>
               </span>
@@ -166,7 +171,7 @@ function PassoTamanho({ s, muda }: P) {
           );
         })}
       </div>
-      <p className="ajuda">Recomendamos a compacta: é o tamanho que já foi impresso e aprovado, e cabe em qualquer gráfica.</p>
+      <p className="ajuda">{produtoDe(s) === 'sanfona' ? 'Recomendamos a compacta: é o tamanho que já foi impresso e aprovado, e cabe em qualquer gráfica.' : 'Recomendamos o livreto: é o formato que já foi usado em brit milá, com o Tehilim por dentro.'}</p>
     </section>
   );
 }
@@ -270,6 +275,7 @@ function PassoVisual({ s, muda }: P) {
       </> : <button className="secundario largo" onClick={() => arqFundo.current?.click()}>Enviar imagem de fundo</button>}
       <input ref={arqFundo} type="file" accept="image/png,image/jpeg" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; f && sobeFundo(f); }} />
 
+      {produtoDe(s) === 'sanfona' && <>
       <h2>Monograma (capa da frente)</h2>
       <div className="opcoes compactas">
         <button className={'opcao' + (s.monograma.tipo === 'iniciais' ? ' marcada' : '')} onClick={() => muda({ monograma: { tipo: 'iniciais', texto: s.monograma.tipo === 'iniciais' ? s.monograma.texto : '' } })}>Iniciais</button>
@@ -279,6 +285,7 @@ function PassoVisual({ s, muda }: P) {
       {s.monograma.tipo === 'iniciais'
         ? <input className="campo" maxLength={4} placeholder="Ex.: NL" value={s.monograma.texto} onChange={e => muda({ monograma: { tipo: 'iniciais', texto: e.target.value } })} />
         : <p className="ajuda">Imagem enviada. Ela fica só neste aparelho. Use uma imagem sua ou que você tenha permissão de usar.</p>}
+      </>}
       {erro && <p className="erro">{erro}</p>}
     </section>
   );
@@ -340,6 +347,12 @@ function PassoCapas({ s, muda }: P) {
   const c = s.capa;
   const set = (p: Partial<EstadoProjeto['capa']>) => muda({ capa: { ...c, ...p } });
   const heb = c.data ? dataHebraica(c.data, { aNoite: c.aNoite }) : '';
+  if (produtoDe(s) === 'cartao') return (
+    <section>
+      <h1>O que vai na capa?</h1>
+      <p className="ajuda">O cartão não tem capa: cada lado leva uma reza. Pode continuar.</p>
+    </section>
+  );
   return (
     <section>
       <h1>O que vai na capa?</h1>
@@ -428,16 +441,17 @@ function PassoBaixar({ s, muda }: P) {
   return (
     <section>
       <h1>Confira e baixe</h1>
-      {!r && <p className="ajuda">Montando a sanfona…</p>}
+      {!r && <p className="ajuda">Montando o arquivo…</p>}
       {r && !r.ok && <p className="erro">Não deu para montar: {r.erro}</p>}
       {r?.ok && <>
-        {pn ? <Sanfona3D p={pn} /> : <p className="ajuda">Montando a sanfona em 3D…</p>}
+        {pn ? <Sanfona3D p={pn} livreto={produtoDe(s) === 'livreto'} /> : <p className="ajuda">Montando a prévia em 3D…</p>}
         {pn && <details className="abrir"><summary>Ver painel por painel</summary><PainelAPainel p={pn} /></details>}
         <details className="abrir"><summary>Ver o arquivo da gráfica (frente e verso)</summary><Previa pdf={r.pdf!} /></details>
         <ul className="checklist">
           {r.verificacoes!.map(v => <li key={v.n} className={v.ok ? 'ok' : 'falha'}>{v.ok ? '✓' : '✗'} {v.titulo}{v.detalhes.map((d, i) => <small key={i}>{d}</small>)}</li>)}
         </ul>
         {r.avisos?.map((a, i) => <p key={i} className="ajuda">{a}</p>)}
+        <AvisoRevisao s={s} />
         <p className="aviso">Confira os nomes e as datas antes de imprimir, e peça à gráfica uma prova impressa e dobrada.</p>
         <button className="primario largo" disabled={!aprovado} onClick={baixa}>Baixar PDF para a gráfica</button>
         {!aprovado && <p className="erro">O download fica bloqueado enquanto alguma conferência falhar.</p>}
@@ -451,3 +465,15 @@ function PassoBaixar({ s, muda }: P) {
   );
 }
 
+
+/** Aviso quando alguma reza escolhida ainda não foi revisada. */
+function AvisoRevisao({ s }: { s: EstadoProjeto }) {
+  const lista = emRevisao(s.rezas, s.idiomas);
+  if (!lista.length) return null;
+  const nomeId: Record<string, string> = { he: 'hebraico', pt: 'português', es: 'espanhol' };
+  return (
+    <p className="aviso revisao">
+      <b>Texto em revisão:</b> {lista.map(l => `${nomeNaTela(l.nome)} (${nomeId[l.idioma] ?? l.idioma})`).join(', ')}. Ainda está sendo conferido letra por letra. Confira antes de imprimir.
+    </p>
+  );
+}

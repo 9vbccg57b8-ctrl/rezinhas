@@ -72,6 +72,7 @@ export interface Linha {
   larguraNat: number;
   esp: number;
   alinhamento: 'justify' | 'center' | 'left' | 'right';
+  rtl: boolean;
 }
 export interface Bloco { linhas: Linha[]; altura: number; largaDemais: boolean }
 
@@ -94,15 +95,15 @@ const palavras = (p: string) => p.split(' ').filter(w => w.length > 0);
 export function diagrama(o: OpcoesBloco): Bloco {
   const linhas: Linha[] = [];
   let y = 0;
-  const add = (texto: string, f: Fonte, sz: number, alinh: Linha['alinhamento'], lead: number) => {
-    const ws = palavras(texto).map(t => ({ t, s: f.shape(t, o.rtl) }));
-    const esp = f.shape(' ', o.rtl).w * sz;
+  const add = (texto: string, f: Fonte, sz: number, alinh: Linha['alinhamento'], lead: number, rtl = o.rtl) => {
+    const ws = palavras(texto).map(t => ({ t, s: f.shape(t, rtl) }));
+    const esp = f.shape(' ', rtl).w * sz;
     let atual: Palavra[] = [];
     let larg = 0;
     const fecha = (ultima: boolean) => {
       if (!atual.length) return;
       y += lead;
-      linhas.push({ y, sz, f, palavras: atual, larguraNat: larg, esp, alinhamento: ultima && alinh === 'justify' ? 'center' : alinh });
+      linhas.push({ y, sz, f, palavras: atual, larguraNat: larg, esp, alinhamento: ultima && alinh === 'justify' ? 'center' : alinh, rtl });
       atual = []; larg = 0;
     };
     for (const p of ws) {
@@ -114,7 +115,8 @@ export function diagrama(o: OpcoesBloco): Bloco {
     fecha(true);
   };
   if (o.titulo) {
-    for (const t of o.titulo.split('\n')) add(t, o.fonteTitulo, o.tituloSize, 'center', o.tituloSize * 1.2);
+    // um título sem letras hebraicas (ex.: "TEHILIM 6" na versão em hebraico) é escrito da esquerda para a direita
+    for (const t of o.titulo.split('\n')) add(t, o.fonteTitulo, o.tituloSize, 'center', o.tituloSize * 1.2, o.rtl && ehHebraico(t));
     y += o.size * 0.6;
   }
   o.paras.forEach((p, i) => {

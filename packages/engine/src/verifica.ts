@@ -7,12 +7,13 @@
 //  6. arquivo de gráfica: tamanho da página, 2 páginas, fontes embutidas
 //  G. glifo a glifo: o que está desenhado é o shaping do texto, na fonte embutida
 import { PDFDocument, PDFName, PDFDict, PDFArray, PDFRawStream, decodePDFRawStream, PDFStream } from 'pdf-lib';
-import { Fonte, MM } from './texto.ts';
+import { Fonte, MM, ehHebraico } from './texto.ts';
 import { capasPorFora } from './imposicao.ts';
 import { PISO_PT, MARCAS_MM, versaoDe, type Resultado, type Recursos } from './pdf.ts';
 import { tema as getTema } from './temas.ts';
 
-export const norm = (s: string) => s.normalize('NFD').replace(/⁠/g, '').replace(/\s+/g, ' ').trim();
+// Só espaço comum, tabulação e quebra de linha viram um espaço: outros espaços do texto (ex.: U+2009 antes do paseq) são conferidos como caracteres.
+export const norm = (s: string) => s.normalize('NFD').replace(/⁠/g, '').replace(/[ \t\n\r]+/g, ' ').trim();
 
 interface Glifo { gid: number; x: number; y: number }
 export interface Span { text: string | null; font: string; size: number; glyphs: Glifo[] }
@@ -127,19 +128,23 @@ export async function verifica(r: Resultado, rec: Recursos, temaId: string, byte
   for (const fg of r.faces.filter(f => f.face.tipo === 'reza')) {
     const pg = pags[fg.lado === 'frente' ? 0 : 1];
     if (!pg) { v1.push('página faltando'); continue; }
-    const rotulo = fg.face.tipo === 'reza' ? `${fg.face.reza} (${fg.face.idioma})` : '';
-    const rtl = fg.face.tipo === 'reza' && fg.face.idioma === 'he';
+    const itens = fg.face.tipo === 'reza' ? [{ reza: fg.face.reza, idioma: fg.face.idioma }, ...(fg.face.mais ?? [])] : [];
+    const rotulo = itens.map(i => `${i.reza} (${i.idioma})`).join(' + ');
+    // a direção é decidida por linha (ver abaixo): num mesmo painel pode haver hebraico e tradução
     const spans = pg.spans.filter(s => s.glyphs.length && Math.floor((Math.min(...s.glyphs.map(g => g.x)) - r.origemPt.x) / L) === fg.pos);
     const linhas: Array<{ y: number; spans: Span[] }> = [];
     for (const s of spans) { const y = baseDoSpan(s); let l = linhas.find(l => Math.abs(l.y - y) < 0.5); if (!l) linhas.push(l = { y, spans: [] }); l.spans.push(s); }
     linhas.sort((a, b) => b.y - a.y);
-    for (const l of linhas) l.spans.sort((a, b) => { const xa = Math.min(...a.glyphs.map(g => g.x)), xb = Math.min(...b.glyphs.map(g => g.x)); return rtl ? xb - xa : xa - xb; });
+    // a direção vale por linha: num bloco hebraico, um título só com letras latinas é lido da esquerda para a direita
+    for (const l of linhas) { const r = l.spans.some(sp => ehHebraico(sp.text ?? '')); l.spans.sort((a, b) => { const xa = Math.min(...a.glyphs.map(g => g.x)), xb = Math.min(...b.glyphs.map(g => g.x)); return r ? xb - xa : xa - xb; }); }
     const got = norm(linhas.map(l => l.spans.map(s => s.text ?? '').join('')).join(' '));
     if (fg.face.tipo !== 'reza') continue;
-    const ver = versaoDe(rec.catalogo, fg.face.reza, fg.face.idioma);
-    const h = await sha256(JSON.stringify([ver.titulo, ...ver.paragrafos]));
-    if (h !== ver.sha256) v1.push(`${rotulo}: o texto do catálogo não bate com o hash revisado`);
-    const exp = norm([ver.titulo, ...ver.paragrafos].join(' '));
+    const vers = itens.map(i => versaoDe(rec.catalogo, i.reza, i.idioma));
+    for (const [k, ver] of vers.entries()) {
+      const h = await sha256(JSON.stringify([ver.titulo, ...ver.paragrafos]));
+      if (h !== ver.sha256) v1.push(`${itens[k].reza} (${itens[k].idioma}): o texto do catálogo não bate com o hash revisado`);
+    }
+    const exp = norm(vers.map(ver => [ver.titulo, ...ver.paragrafos].join(' ')).join(' '));
     if (got !== exp) { let i = 0; while (i < got.length && got[i] === exp[i]) i++; v1.push(`${rotulo}: o PDF diz «${got.slice(Math.max(0, i - 12), i + 12)}», o catálogo diz «${exp.slice(Math.max(0, i - 12), i + 12)}»`); }
     const a = contagem(got), b = contagem(exp);
     const dif = [...new Set([...a.keys(), ...b.keys()])].filter(k => (a.get(k) || 0) !== (b.get(k) || 0));

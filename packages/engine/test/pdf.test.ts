@@ -10,7 +10,7 @@ const OUT = new URL('../../../out/', import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
 const falhas = (vs: Awaited<ReturnType<typeof verifica>>) => vs.filter(v => !v.ok);
 
-for (const fmt of FORMATOS) for (const t of TEMAS) {
+for (const fmt of FORMATOS.filter(f => !f.produto || f.produto === 'sanfona')) for (const t of TEMAS) {
   test(`kit Nissim & Liat, formato ${fmt.id}, tema ${t.id}: passa nas 6 verificações`, async () => {
     const r = await geraPdf(projetoKit({ formato: fmt.id, tema: t.id }), rec);
     writeFileSync(`${OUT}kit_${fmt.id}_${t.id}.pdf`, r.bytes);
@@ -103,7 +103,7 @@ test('mensagem para a gráfica: 400 unidades no formato grande = 200 folhas 33 �
   const msg = mensagemGrafica(r, { quantidade: 400 });
   assert.match(msg, /200 folhas \+ 10 de sobra = 210 folhas/);
   assert.match(msg, /49 × 13 cm/);
-  for (const fmt of FORMATOS) {
+  for (const fmt of FORMATOS.filter(f => !f.produto)) {
     const m = mensagemGrafica(await geraPdf(projetoKit({ formato: fmt.id }), rec), { quantidade: 100 });
     assert.match(m, /6 dobras/);
   }
@@ -128,4 +128,29 @@ test('imagem de fundo (cada painel e sanfona inteira): passa nas verificações 
     assert.deepEqual(falhas(await verifica(r, rec, 'classico')), []);
     assert.ok(r.avisos.some(a => a.includes('pouca resolução')), modo);
   }
+});
+
+// --- brit milá: livreto (folha dobrada ao meio) e cartão ---
+const projetoBrit = (formato: string, idiomas = ['pt', 'he']) => ({
+  ...projetoKit(), rezas: ['tehilim-6', 'reza-choro'], idiomas, formato, montagem: 'A' as const,
+  capa: { evento: 'Brit milá', nomes: 'Baby Kattan', data: '09.09.2026', monograma: { tipo: 'iniciais' as const, texto: ' ' } },
+});
+for (const formato of ['livreto', 'cartao']) for (const idiomas of [['pt', 'he'], ['he'], ['pt']]) {
+  test(`brit, ${formato}, ${idiomas.join('+')}: passa nas verificações`, async () => {
+    const p = projetoBrit(formato, idiomas);
+    const r = await geraPdf(p, rec);
+    writeFileSync(`${OUT}brit_${formato}_${idiomas.join('')}.pdf`, r.bytes);
+    assert.deepEqual(falhas(await verifica(r, rec, p.tema)), []);
+    assert.equal(r.imp.N, formato === 'livreto' ? 2 : 1);
+    const msg = mensagemGrafica(r, { quantidade: 50 });
+    assert.match(msg, formato === 'livreto' ? /livreto/ : /cartão/);
+  });
+}
+test('livreto: capa na metade direita da face de fora, p2 e p3 por dentro', async () => {
+  const r = await geraPdf(projetoBrit('livreto'), rec);
+  assert.equal(r.imp.frente[1].tipo, 'capa-nomes');
+  const f0 = r.imp.frente[0], v0 = r.imp.verso[0], v1 = r.imp.verso[1];
+  assert.ok(v0.tipo === 'reza' && v0.reza === 'tehilim-6' && v0.idioma === 'he');
+  assert.ok(v1.tipo === 'reza' && v1.reza === 'tehilim-6' && v1.idioma === 'pt');
+  assert.ok(f0.tipo === 'reza' && f0.reza === 'reza-choro' && f0.mais?.[0].idioma === 'pt');
 });

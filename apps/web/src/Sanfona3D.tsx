@@ -36,10 +36,12 @@ export async function recortaPaineis(pdf: Uint8Array, g: Geometria, alturaPx = 9
   return { frente: lados[0], verso: lados[1], razao: g.painel.l / g.painel.a };
 }
 
-export function Sanfona3D({ p }: { p: Paineis }) {
+/** `livreto`: começa mostrando o lado de dentro (páginas 2 e 3); fechado, mostra a capa. */
+export function Sanfona3D({ p, livreto = false }: { p: Paineis; livreto?: boolean }) {
   const N = p.frente.length;
-  const [dobra, setDobra] = useState(0.35);     // 0 = aberta, 1 = fechada
-  const [giro, setGiro] = useState({ x: -12, y: 0 });
+  const y0 = livreto ? 180 : 0;
+  const [dobra, setDobra] = useState(N > 1 ? 0.35 : 0);     // 0 = aberta, 1 = fechada
+  const [giro, setGiro] = useState({ x: -12, y: y0 });
   const caixa = useRef<HTMLDivElement>(null);
   const [larg, setLarg] = useState(340);
   useEffect(() => {
@@ -80,14 +82,14 @@ export function Sanfona3D({ p }: { p: Paineis }) {
           {painel(0)}
         </div>
       </div>
-      <label className="rotulo">Abrir e fechar
+      {N > 1 && <label className="rotulo">Abrir e fechar
         <input className="deslize" type="range" min={0} max={1} step={0.01} value={dobra} onChange={e => setDobra(+e.target.value)} />
-      </label>
+      </label>}
       <div className="opcoes compactas">
         <button className="secundario" onClick={() => setGiro(g => ({ x: g.x, y: Math.round(g.y / 180) * 180 + 180 }))}>Virar</button>
-        <button className="secundario" onClick={() => { setGiro({ x: -12, y: 0 }); setDobra(0.35); }}>Endireitar</button>
+        <button className="secundario" onClick={() => { setGiro({ x: -12, y: y0 }); setDobra(N > 1 ? 0.35 : 0); }}>Endireitar</button>
       </div>
-      <p className="ajuda">Arraste a sanfona com o dedo para girar. Use “Virar” para ver o verso e a barra para dobrar.</p>
+      <p className="ajuda">Arraste com o dedo para girar. Use “Virar” para ver o outro lado{N > 1 ? ' e a barra para dobrar' : ''}.</p>
     </div>
   );
 }

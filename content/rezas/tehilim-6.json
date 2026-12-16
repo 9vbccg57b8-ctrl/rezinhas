@@ -1,0 +1,61 @@
+{
+  "id": "tehilim-6",
+  "nome": {
+    "pt": "Tehilim 6"
+  },
+  "eventos": [
+    "brit-mila"
+  ],
+  "ordemSugerida": 1,
+  "origem": "livretos do brit Kattan (Tally & Joe; Charles & Leah)",
+  "observacoes": [],
+  "versoes": [
+    {
+      "idioma": "he",
+      "costume": "geral",
+      "titulo": "TEHILIM 6",
+      "paragrafos": [
+        "א. לַמְנַצֵּ֣חַ בִּ֭נְגִינוֹת עַֽל־הַשְּׁמִינִ֗ית מִזְמ֥וֹר לְדָוִֽד׃",
+        "ב. יְֽהֹוָ֗ה אַל־בְּאַפְּךָ֥ תוֹכִיחֵ֑נִי וְֽאַל־בַּחֲמָתְךָ֥ תְיַסְּרֵֽנִי׃",
+        "ג. חׇנֵּ֥נִי יְהֹוָה֮ כִּ֤י אֻמְלַ֫ל־אָ֥נִי רְפָאֵ֥נִי יְהֹוָ֑ה כִּ֖י נִבְהֲל֣וּ עֲצָמָֽי׃",
+        "ד. וְ֭נַפְשִׁי נִבְהֲלָ֣ה מְאֹ֑ד (ואת) [וְאַתָּ֥ה] יְ֝הֹוָ֗ה עַד־מָתָֽי׃",
+        "ה. שׁוּבָ֣ה יְ֭הֹוָה חַלְּצָ֣ה נַפְשִׁ֑י ה֝וֹשִׁיעֵ֗נִי לְמַ֣עַן חַסְדֶּֽךָ׃",
+        "ו. כִּ֤י אֵ֣ין בַּמָּ֣וֶת זִכְרֶ֑ךָ בִּ֝שְׁא֗וֹל מִ֣י יֽוֹדֶה־לָּֽךְ׃",
+        "ז. יָגַ֤עְתִּי ׀ בְּֽאַנְחָתִ֗י אַשְׂחֶ֣ה בְכׇל־לַ֭יְלָה מִטָּתִ֑י בְּ֝דִמְעָתִ֗י עַרְשִׂ֥י אַמְסֶֽה׃",
+        "ח. עָשְׁשָׁ֣ה מִכַּ֣עַס עֵינִ֑י עָ֝תְקָ֗ה בְּכׇל־צוֹרְרָֽי׃",
+        "ט. ס֣וּרוּ מִ֭מֶּנִּי כׇּל־פֹּ֣עֲלֵי אָ֑וֶן כִּֽי־שָׁמַ֥ע יְ֝הֹוָ֗ה ק֣וֹל בִּכְיִֽי׃",
+        "י. שָׁמַ֣ע יְ֭הֹוָה תְּחִנָּתִ֑י יְ֝הֹוָ֗ה תְּֽפִלָּתִ֥י יִקָּֽח׃",
+        "יא. יֵבֹ֤שׁוּ ׀ וְיִבָּהֲל֣וּ מְ֭אֹד כׇּל־אֹיְבָ֑י יָ֝שֻׁ֗בוּ יֵבֹ֥שׁוּ רָֽגַע׃"
+      ],
+      "fonteDoTexto": "Sefaria, Miqra according to the Masorah (MAM), https://www.sefaria.org/Psalms.6 — API v3 baixada em 2026-12-15; tags HTML retiradas, &thinsp; = U+2009, {פ} retirado, prefixo \"N. \" do versículo",
+      "tradutor": null,
+      "licenca": "CC-BY-SA (Sefaria, Miqra according to the Masorah): exige crédito",
+      "revisor": null,
+      "dataRevisao": null,
+      "status": "rascunho",
+      "nomeDivino": "ה׳",
+      "avisos": [
+        "Trocado do texto do Matalon para o Sefaria MAM por escolha da Tally em 15/12/2026; aguardando a conferência dela",
+        "Ketiv/qere no estilo da fonte: (ואת) [וְאַתָּ֥ה]"
+      ],
+      "sha256": "0546ce6a28ecbb462079d1fae91866845610c25cbab9ad6b49acc976e7fae1ad"
+    },
+    {
+      "idioma": "pt",
+      "costume": "geral",
+      "titulo": "TEHILIM 6 – TRADUÇÃO",
+      "paragrafos": [
+        "Ao Mestre do Canto, acompanhado com música instrumental, um salmo de David. Eterno, não me castigues em Tua ira, nem me repreendas em Teu furor. Apieda-Te de mim, ó Eterno, porque falece minha força; cura-me, pois de terror tremem meus ossos. Abalada está minha alma; e Tu, Eterno, até quando me deixarás abandonado? Retorna, ó Eterno, e livra minha alma; salva-me, por Tua imensa misericórdia. Pois não se erguem louvores a Ti de entre os mortos; no “Sheól”, quem Te exaltará? Estou esgotado de tanto gemer; toda noite, transborda o leito com meu pranto, se inunda com minhas lágrimas o lugar de meu repouso. Consumidos pela aflição estão meus olhos, envelhecidos por causa dos meus inimigos. Que se afastem de mim todos os inimigos, porque o Eterno escutou a voz de meus lamentos. Ouviu minha súplica e aceitará minha oração. Todos os meus inimigos se verão frustrados e envolvidos por terror, de pronto hão de recuar envergonhados."
+      ],
+      "fonteDoTexto": "brit_tally_joe_e_charles_leah.zip, textos/pt.json (PDF Reza_Brit_Baby_Matalon.pdf, caixa mista feita pelo chat anterior)",
+      "tradutor": "Tally",
+      "licenca": "autorizada pela Tally",
+      "revisor": "Tally",
+      "dataRevisao": "2026-12-15",
+      "status": "revisado",
+      "nomeDivino": "Eterno, D’us",
+      "avisos": [],
+      "sha256": "0fc99a92d48eeaa324437f539d660e9b7614eafb8074058d9293a03f58f14fa6"
+    }
+  ]
+}

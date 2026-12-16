@@ -68,8 +68,9 @@ export class Pincel {
   }
 
   /** Desenha um bloco diagramado. (x0, yTopo) = canto superior esquerdo da caixa. */
-  texto(d: Bloco, x0: number, yTopo: number, w: number, rtl: boolean) {
+  texto(d: Bloco, x0: number, yTopo: number, w: number, _rtl?: boolean) {
     for (const l of d.linhas) {
+      const rtl = l.rtl;
       const key = this.chaves.get(l.f);
       if (!key) throw new Error(`fonte não registrada: ${l.f.nome}`);
       const qtd = l.palavras.length;

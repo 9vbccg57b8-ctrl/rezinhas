@@ -1,6 +1,7 @@
 // Estado do projeto, salvo sozinho no aparelho a cada mudança.
 import { useEffect, useReducer } from 'react';
-import { impoe, type Montagem } from '@rezinhas/engine/imposicao.ts';
+import { impoe, impoeLivreto, impoeCartao, type Montagem } from '@rezinhas/engine/imposicao.ts';
+import { formato as getFormato } from '@rezinhas/engine/formatos.ts';
 import { rezasDoEvento } from './catalogo.ts';
 
 export interface EstadoProjeto {
@@ -59,5 +60,13 @@ export function useProjeto() {
 /** Painéis por lado, para o medidor do passo 2. */
 export function paineis(s: EstadoProjeto): number | null {
   if (!s.rezas.length || !s.idiomas.length) return null;
-  try { return impoe({ rezas: s.rezas, idiomas: s.idiomas, montagem: s.idiomas.length === 2 ? s.montagem : 'A' }).N; } catch { return null; }
+  try {
+    const pedido = { rezas: s.rezas, idiomas: s.idiomas, montagem: s.idiomas.length === 2 ? s.montagem : 'A' as Montagem };
+    const pr = produtoDe(s);
+    return (pr === 'livreto' ? impoeLivreto(pedido) : pr === 'cartao' ? impoeCartao(pedido) : impoe(pedido)).N;
+  } catch { return null; }
+}
+
+export function produtoDe(s: EstadoProjeto): 'sanfona' | 'livreto' | 'cartao' {
+  try { return getFormato(s.formato).produto ?? 'sanfona'; } catch { return 'sanfona'; }
 }

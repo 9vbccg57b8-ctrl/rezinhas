@@ -11,13 +11,18 @@ export interface Formato {
   sangria: number;         // mm
   margemTexto: number;     // mm, da borda do painel até a caixa de texto
   origem: string;
+  produto?: 'sanfona' | 'livreto' | 'cartao';   // padrão: sanfona
 }
 
 export const FORMATOS: Formato[] = [
   { id: 'compacta', rotulo: 'Compacta: 6 × 12,5 cm fechada, cabe em qualquer gráfica', painelL: 60, painelA: 125, sangria: 3, margemTexto: 5, origem: 'Nissim & Liat 42cm_v2' },
   { id: 'classica', rotulo: 'Clássica: 7 × 10,5 cm fechada', painelL: 70, painelA: 105, sangria: 3, margemTexto: 5.5, origem: 'Nissim & Liat 49cm_v2 e a primeira versão de 5 painéis' },
+  { id: 'livreto', rotulo: 'Livreto: 7 × 10 cm fechado, 4 páginas', painelL: 70, painelA: 100, sangria: 3, margemTexto: 6, origem: 'livretos do brit Kattan (Tally & Joe; Charles & Leah), 7 × 10 cm dobrado ao meio', produto: 'livreto' },
+  { id: 'cartao', rotulo: 'Cartão: 14 × 14 cm, frente e verso', painelL: 140, painelA: 140, sangria: 3, margemTexto: 10, origem: 'página do PDF Reza_Brit_Baby_Matalon.pdf (396,75 pt = 140 mm)', produto: 'cartao' },
   { id: 'grande', rotulo: 'Grande: 7 × 13 cm fechada, letra maior, precisa de folha longa', painelL: 70, painelA: 130, sangria: 3, margemTexto: 6, origem: 'Vivian & Max 49x13cm_v3' },
 ];
+
+export const formatosDo = (produto: 'sanfona' | 'livreto' | 'cartao') => FORMATOS.filter(f => (f.produto ?? 'sanfona') === produto);
 
 export const FOLHAS = [
   { id: 'A3', l: 420, a: 297, rotulo: 'A3 (29,7 × 42 cm)' },

@@ -5,7 +5,7 @@ import { atras, fechada, type FaceRef } from './dobra.ts';
 export type Face =
   | { tipo: 'capa-monograma' }
   | { tipo: 'capa-nomes' }
-  | { tipo: 'reza'; reza: string; idioma: string }
+  | { tipo: 'reza'; reza: string; idioma: string; mais?: Array<{ reza: string; idioma: string }> }
   | { tipo: 'ornamento' };
 
 export type Montagem = 'A' | 'B';
@@ -21,6 +21,7 @@ export interface Imposicao {
   frente: Face[];             // da esquerda para a direita, olhando a frente
   verso: Face[];              // da esquerda para a direita, olhando o verso
   avisos: string[];
+  produto?: 'sanfona' | 'livreto' | 'cartao';
 }
 
 const orn = (): Face => ({ tipo: 'ornamento' });
@@ -87,8 +88,43 @@ function montagemA_N(p: PedidoImposicao): number {
   return impoe({ ...p, montagem: 'A' }).N;
 }
 
+type Item = { reza: string; idioma: string };
+const pagina = (itens: Item[]): Face => itens.length
+  ? { tipo: 'reza', reza: itens[0].reza, idioma: itens[0].idioma, ...(itens.length > 1 ? { mais: itens.slice(1) } : {}) }
+  : orn();
+const itensDe = (p: PedidoImposicao): Item[] => {
+  // no livreto e no cartão o hebraico vem antes da tradução
+  const idiomas = [...p.idiomas].sort((a, b) => (b === 'he' ? 1 : 0) - (a === 'he' ? 1 : 0));
+  return p.rezas.flatMap(reza => idiomas.map(idioma => ({ reza, idioma })));
+};
+
+/**
+ * Livreto: uma folha dobrada ao meio, 4 páginas (como os livretos do brit Kattan).
+ * Face de fora: [p4 contracapa | p1 capa]; face de dentro: [p2 | p3].
+ * p2 e p3 recebem um texto cada; o que sobrar vai junto na p4.
+ */
+export function impoeLivreto(p: PedidoImposicao): Imposicao {
+  if (!p.rezas.length) throw new Error('escolha pelo menos uma reza');
+  const itens = itensDe(p);
+  const frente: Face[] = [pagina(itens.slice(2)), { tipo: 'capa-nomes' }];
+  const verso: Face[] = [pagina(itens.slice(0, 1)), pagina(itens.slice(1, 2))];
+  return { N: 2, frente, verso, avisos: [], produto: 'livreto' };
+}
+
+/** Cartão: um painel, frente e verso. Cada lado leva uma reza com todos os idiomas; com uma reza só, um idioma por lado. */
+export function impoeCartao(p: PedidoImposicao): Imposicao {
+  if (!p.rezas.length) throw new Error('escolha pelo menos uma reza');
+  const itens = itensDe(p);
+  let a: Item[], b: Item[];
+  if (p.rezas.length === 1) { a = itens.slice(0, 1); b = itens.slice(1); }
+  else { a = itens.filter(i => i.reza === p.rezas[0]); b = itens.filter(i => i.reza !== p.rezas[0]); }
+  return { N: 1, frente: [pagina(a)], verso: [pagina(b)], avisos: [], produto: 'cartao' };
+}
+
 /** Confere, com o simulador, se as duas capas ficam por fora. */
 export function capasPorFora(imp: Imposicao): boolean {
+  if (imp.produto === 'cartao') return true;
+  if (imp.produto === 'livreto') return imp.frente[imp.N - 1]?.tipo === 'capa-nomes';
   const f = fechada(imp.N);
   const face = (r: FaceRef) => (r.lado === 'frente' ? imp.frente : imp.verso)[r.pos];
   const tipos = [face(f.topo).tipo, face(f.fundo).tipo].sort();
