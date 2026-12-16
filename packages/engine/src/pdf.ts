@@ -40,10 +40,16 @@ export interface Projeto {
     dataHebraica?: string;
     frase?: string;
     monograma: { tipo: 'iniciais'; texto: string } | { tipo: 'imagem'; png: Uint8Array };
+    /** Nome recortado do convite (PNG transparente), no lugar do nome digitado na capa. */
+    imagemNome?: Uint8Array;
   };
   qr?: { url: string; legenda?: string };
   /** Imagem de fundo ou moldura da pessoa. 'painel': repete em cada painel; 'inteira': uma imagem em toda a sanfona aberta. */
-  imagemFundo?: { bytes: Uint8Array; tipo: 'png' | 'jpg'; modo: 'painel' | 'inteira' };
+  imagemFundo?: {
+    bytes: Uint8Array; tipo: 'png' | 'jpg'; modo: 'painel' | 'inteira' | 'convite'; // 'convite': já vem do tamanho do painel (com sangria)
+    /** Base feita de um convite: a área livre de desenho (frações do painel) onde o texto vai. Desliga a moldura e o ornamento do tema. */
+    areaTexto?: { x0: number; y0: number; x1: number; y1: number };
+  };
 }
 
 export const DPI_MINIMO = 200;
@@ -129,6 +135,9 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
   let img: PDFImage | null = null;
   if (p.capa.monograma.tipo === 'imagem') img = await doc.embedPng(p.capa.monograma.png);
   let fundoImg: PDFImage | null = null;
+  const nomeImg = p.capa.imagemNome ? await doc.embedPng(p.capa.imagemNome) : null;
+  const area = p.imagemFundo?.areaTexto;
+  const convite = !!area;
   if (p.imagemFundo) fundoImg = p.imagemFundo.tipo === 'png' ? await doc.embedPng(p.imagemFundo.bytes) : await doc.embedJpg(p.imagemFundo.bytes);
   let dpiFundo = Infinity;
 
@@ -144,6 +153,7 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
 
     // fundo, estendido até a sangria
     if (tm.fundo) { pc.cor(tm.fundo); pc.retangulo(ox - S, oy - S, N * L + 2 * S, A + 2 * S, true); }
+    pc.salva(false);
     if (fundoImg) {
       if (p.imagemFundo!.modo === 'inteira') {
         dpiFundo = Math.min(dpiFundo, cobre(page, fundoImg, ox - S, oy - S, N * L + 2 * S, A + 2 * S));
@@ -160,8 +170,11 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
       const x = ox + pos * L;
       const g: FaceGerada = { lado, pos, face };
       const mt = fmt.margemTexto * MM;
+      // com base de convite, o texto fica dentro da área sem desenho
+      const mH = Math.max(mt, area ? Math.max(area.x0, 1 - area.x1) * L : 0);
+      const mV = Math.max(mt, area ? Math.max(area.y0, 1 - area.y1) * A : 0);
       // moldura
-      if (tm.moldura !== 'nenhuma') {
+      if (tm.moldura !== 'nenhuma' && !convite) {
         pc.cor(tm.destaque);
         const r = 3 * MM;
         pc.retangulo(x + r, oy + r, L - 2 * r, A - 2 * r, false, 0.35);
@@ -169,7 +182,7 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
       }
       if (face.tipo === 'reza') {
         const lista = [{ reza: face.reza, idioma: face.idioma }, ...(face.mais ?? [])];
-        const espOrn = 5 * MM; // espaço do ornamento embaixo
+        const espOrn = convite ? 0 : 5 * MM; // espaço do ornamento embaixo
         const sep = 4 * MM;    // entre dois textos na mesma página
         const blocos = lista.map(it => {
           const v = versaoDe(rec.catalogo, it.reza, it.idioma);
@@ -191,10 +204,10 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
         const ini = (b: (typeof blocos)[number]) => INICIO_PT[b.it.idioma] ?? 7.5;
         // Leitura leve: texto centralizado, entrelinha aberta, espaço entre parágrafos e margem maior.
         // Se um texto longo ficar pequeno demais assim, aperta o espaçamento (até o do kit) antes de diminuir a letra.
-        let melhor: { es: Array<{ d: Bloco; size: number }>; cabe: boolean; menor: number; m: number; caixaW: number; caixaH: number } | null = null;
+        let melhor: { es: Array<{ d: Bloco; size: number }>; cabe: boolean; menor: number; m: number; mv: number; caixaW: number; caixaH: number } | null = null;
         for (const nv of NIVEIS) {
-          const m = mt + nv.margem * MM;
-          const caixaW = L - 2 * m, caixaH = A - 2 * m - espOrn - sep * (lista.length - 1);
+          const m = mH + nv.margem * MM, mv = mV + nv.margem * MM;
+          const caixaW = L - 2 * m, caixaH = A - 2 * mv - espOrn - sep * (lista.length - 1);
           let es: Array<{ d: Bloco; size: number }> = [];
           let cabe = false;
           for (let k = 100; k >= 30; k--) {
@@ -208,17 +221,17 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
             if (es.every(e => e.size <= PISO_PT)) break;
           }
           const menor = Math.min(...es.map(e => e.size));
-          const r = { es, cabe, menor, m, caixaW, caixaH };
+          const r = { es, cabe, menor, m, mv, caixaW, caixaH };
           if (!melhor || (cabe && (!melhor.cabe || menor > melhor.menor + 0.3))) melhor = r;
           if (cabe && menor >= nv.alvo) { melhor = r; break; }
         }
-        const { es, cabe, menor, m, caixaW, caixaH } = melhor!;
+        const { es, cabe, menor, m, mv, caixaW, caixaH } = melhor!;
         g.size = menor; g.cabe = cabe; g.alerta = menor < ALERTA_PT;
         g.esperado = blocos.map(b => [b.v.titulo, ...b.v.paragrafos].join(' ')).join(' ');
         const totalH = es.reduce((a, e) => a + e.d.altura, 0) + sep * (es.length - 1);
         // o texto (ou o conjunto de textos) fica centrado na altura, com o respiro igual em cima e embaixo
         const folga = Math.max(0, (caixaH + sep * (es.length - 1) - totalH) / 2);
-        let yTopo = oy + A - m - folga;
+        let yTopo = oy + A - mv - folga;
         es.forEach((e, i) => {
           pc.cor(tm.texto);
           pc.texto(e.d, x + m, yTopo, caixaW, blocos[i].rtl);
@@ -226,12 +239,13 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
           if (i < es.length - 1) { pc.cor(tm.destaque); pc.linha(x + L / 2 - 8 * MM, yTopo + sep / 2, x + L / 2 + 8 * MM, yTopo + sep / 2, 0.4); }
         });
         pc.cor(tm.destaque);
-        pc.ornamento(tm.ornamento, x + L / 2, oy + mt + espOrn / 2 - 1, 18 * MM);
+        if (!convite) pc.ornamento(tm.ornamento, x + L / 2, oy + mt + espOrn / 2 - 1, 18 * MM);
         if (!cabe) avisos.push(`${lista.map(it => `A reza ${it.reza} (${it.idioma})`).join(' e ')} não cabe${lista.length > 1 ? 'm' : ''} nem com ${PISO_PT} pt.`);
       } else if (face.tipo === 'capa-monograma') {
         pc.cor(tm.destaque);
         const mono = p.capa.monograma;
         if (img) {
+          pc.salva();
           const maxW = L * 0.6, maxH = A * 0.45;
           const esc = Math.min(maxW / img.width, maxH / img.height);
           page.drawImage(img, { x: x + (L - img.width * esc) / 2, y: oy + (A - img.height * esc) / 2, width: img.width * esc, height: img.height * esc });
@@ -240,10 +254,10 @@ export async function geraPdf(p: Projeto, rec: Recursos): Promise<Resultado> {
           const d = linhaUnica(ini, fontes.capa, 40, L - 2 * mt);
           pc.texto(d, x + mt, oy + A / 2 + d.altura / 2, L - 2 * mt, ehHebraico(ini));
         }
-        pc.ornamento(tm.ornamento, x + L / 2, oy + A * 0.25, 22 * MM);
+        if (!convite) pc.ornamento(tm.ornamento, x + L / 2, oy + A * 0.25, 22 * MM);
       } else if (face.tipo === 'capa-nomes') {
-        capaNomes(pc, p, fontes.capa, tm, x, oy, L, A, mt, doc, page);
-      } else {
+        capaNomes(pc, p, fontes.capa, tm, x, oy, L, A, mH, mV, page, nomeImg);
+      } else if (!convite) {
         pc.cor(tm.destaque);
         pc.ornamento(tm.ornamento, x + L / 2, oy + A / 2, 26 * MM);
       }
@@ -280,23 +294,33 @@ function linhaUnica(t: string, f: Fonte, size: number, w: number): Bloco {
   return diagrama({ titulo: null, paras: [t], fonte: f, fonteTitulo: f, size: s, tituloSize: s, w, rtl, leading: 1.15, paraGap: 0, alinhamento: 'center' });
 }
 
-function capaNomes(pc: Pincel, p: Projeto, f: Fonte, tm: Tema, x: number, oy: number, L: number, A: number, mt: number, _doc: PDFDocument, _page: any) {
+function capaNomes(pc: Pincel, p: Projeto, f: Fonte, tm: Tema, x: number, oy: number, L: number, A: number, mt: number, mv: number, page: PDFPage, nomeImg: PDFImage | null) {
   const w = L - 2 * mt;
-  const partes: Array<{ t: string; size: number; cor: RGB; gap: number }> = [];
+  const partes: Array<{ t: string; size: number; cor: RGB; gap: number; img?: { w: number; h: number } }> = [];
   if (p.capa.evento) partes.push({ t: p.capa.evento, size: 14, cor: tm.destaque, gap: 3 * MM });
-  partes.push({ t: p.capa.nomes, size: 22, cor: tm.texto, gap: 3 * MM });
+  if (nomeImg) {
+    // o nome recortado do convite ocupa até a largura útil e até 30% da altura
+    const esc = Math.min(w / nomeImg.width, (A * 0.3) / nomeImg.height);
+    partes.push({ t: '', size: 0, cor: tm.texto, gap: 3 * MM, img: { w: nomeImg.width * esc, h: nomeImg.height * esc } });
+  } else partes.push({ t: p.capa.nomes, size: 22, cor: tm.texto, gap: 3 * MM });
   if (p.capa.data) partes.push({ t: p.capa.data, size: 9.5, cor: tm.texto, gap: 1.5 * MM });
   if (p.capa.dataHebraica) partes.push({ t: p.capa.dataHebraica, size: 9.5, cor: tm.texto, gap: 1.5 * MM });
   if (p.capa.frase) partes.push({ t: p.capa.frase, size: 9, cor: tm.destaque, gap: 0 });
-  const blocos = partes.map(pt => ({ ...pt, d: linhaUnica(pt.t, f, pt.size, w) }));
+  const blocos = partes.map(pt => ({ ...pt, d: pt.img ? null : linhaUnica(pt.t, f, pt.size, w) }));
+  const alt = (b: (typeof blocos)[number]) => b.img ? b.img.h : b.d!.altura;
   const qrMm = p.qr ? 17 : 0;
-  const total = blocos.reduce((a, b) => a + b.d.altura + b.gap, 0);
-  const areaTopo = oy + A - mt, areaBase = oy + mt + (qrMm ? (qrMm + 6) * MM : 0);
+  const total = blocos.reduce((a, b) => a + alt(b) + b.gap, 0);
+  const areaTopo = oy + A - mv, areaBase = oy + mv + (qrMm ? (qrMm + 6) * MM : 0);
   let y = (areaTopo + areaBase) / 2 + total / 2;
   for (const b of blocos) {
-    pc.cor(b.cor);
-    pc.texto(b.d, x + mt, y, w, ehHebraico(b.t));
-    y -= b.d.altura + b.gap;
+    if (b.img) {
+      pc.salva();
+      page.drawImage(nomeImg!, { x: x + (L - b.img.w) / 2, y: y - b.img.h, width: b.img.w, height: b.img.h });
+    } else {
+      pc.cor(b.cor);
+      pc.texto(b.d!, x + mt, y, w, ehHebraico(b.t));
+    }
+    y -= alt(b) + b.gap;
   }
   if (p.qr) {
     const q = qrcode(0, 'M');
@@ -304,7 +328,7 @@ function capaNomes(pc: Pincel, p: Projeto, f: Fonte, tm: Tema, x: number, oy: nu
     q.make();
     const k = q.getModuleCount();
     const lado = qrMm * MM, cel = lado / k;
-    const qx = x + (L - lado) / 2, qy = oy + mt + 3.5 * MM;
+    const qx = x + (L - lado) / 2, qy = oy + mv + 3.5 * MM;
     pc.cor([1, 1, 1]); pc.retangulo(qx - 2 * cel, qy - 2 * cel, lado + 4 * cel, lado + 4 * cel, true);
     pc.cor(tm.texto);
     for (let r = 0; r < k; r++) for (let c = 0; c < k; c++) if (q.isDark(r, c)) pc.retangulo(qx + c * cel, qy + lado - (r + 1) * cel, cel + 0.05, cel + 0.05, true, 0);

@@ -95,3 +95,9 @@ details.abrir[open] { padding-bottom: 12px; }
 .pap small { display: block; text-align: center; color: var(--suave); font-size: 13px; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .mundo { transition: none; } }
 .marca .teste { font-size: 12px; font-weight: 600; color: var(--suave); background: #efe6d6; border-radius: 8px; padding: 2px 8px; margin-left: 6px; letter-spacing: 0; }
+
+.convite-previa { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; }
+.convite-previa img { width: 100%; max-width: 360px; border-radius: 6px; border: 1px solid #e2d9cb; }
+.recorte { display: flex; flex-direction: column; gap: 8px; padding: 10px; margin: 8px 0; border: 1px solid #e2d9cb; border-radius: 8px;
+  background: repeating-conic-gradient(#f3efe8 0% 25%, #fff 0% 50%) 50% / 16px 16px; }
+.recorte img { max-width: 100%; max-height: 90px; object-fit: contain; align-self: center; }

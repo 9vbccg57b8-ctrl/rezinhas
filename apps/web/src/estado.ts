@@ -17,7 +17,15 @@ export interface EstadoProjeto {
   corTexto: string | null;
   corFundo: string | null;     // null = a do tema
   semFundo: boolean;
-  imagemFundo: { b64: string; tipo: 'png' | 'jpg'; modo: 'painel' | 'inteira'; largura: number; altura: number } | null;
+  imagemFundo: {
+    b64: string; tipo: 'png' | 'jpg'; modo: 'painel' | 'inteira' | 'convite'; largura: number; altura: number;
+    /** Convite sem o texto (JPG), usado no modo 'convite'. */
+    limpaB64?: string;
+  } | null;
+  /** O que foi achado no convite: cores e recortes para a capa. */
+  convite: { papel: string; corTexto: string | null; candidatos: Array<{ tipo: 'nome' | 'desenho'; pngBase64: string }> } | null;
+  /** Nome recortado do convite (PNG) no lugar do nome digitado, na capa. */
+  nomeImagem: string | null;
   monograma: { tipo: 'iniciais'; texto: string } | { tipo: 'imagem'; pngBase64: string };
   capa: { evento: string; nomes: string; data: string; aNoite: boolean; mostrarHebraica: boolean; frase: string };
   qr: boolean;
@@ -30,7 +38,7 @@ export const inicial = (): EstadoProjeto => ({
   versao: 1, passo: 0, evento: 'casamento',
   rezas: rezasDoEvento('casamento').map(r => r.id),
   idiomas: ['pt', 'he'], montagem: 'A', formato: 'compacta', tema: 'classico',
-  destaque: null, corTexto: null, corFundo: null, semFundo: false, imagemFundo: null,
+  destaque: null, corTexto: null, corFundo: null, semFundo: false, imagemFundo: null, convite: null, nomeImagem: null,
   monograma: { tipo: 'iniciais', texto: '' },
   capa: { evento: 'Casamento', nomes: '', data: '', aNoite: false, mostrarHebraica: true, frase: '' },
   qr: false, quantidade: 100,

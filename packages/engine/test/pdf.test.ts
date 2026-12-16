@@ -154,3 +154,48 @@ test('livreto: capa na metade direita da face de fora, p2 e p3 por dentro', asyn
   assert.ok(v1.tipo === 'reza' && v1.reza === 'tehilim-6' && v1.idioma === 'pt');
   assert.ok(f0.tipo === 'reza' && f0.reza === 'reza-choro' && f0.mais?.[0].idioma === 'pt');
 });
+
+// --- convite como base: tira o texto, mantém os desenhos, texto da reza dentro da área livre ---
+import { apagaTexto, baseDoConvite, candidatosCapa, recorta, type Imagem } from '../src/convite.ts';
+function pngRGBA(im: Imagem): Uint8Array {
+  const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (t: string, d: Buffer) => { const len = Buffer.alloc(4); len.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(im.w, 0); ihdr.writeUInt32BE(im.h, 4); ihdr[8] = 8; ihdr[9] = 6;
+  const raw = Buffer.alloc((im.w * 4 + 1) * im.h);
+  for (let y = 0; y < im.h; y++) Buffer.from(im.data.buffer, im.data.byteOffset + y * im.w * 4, im.w * 4).copy(raw, y * (im.w * 4 + 1) + 1);
+  return new Uint8Array(Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
+}
+function conviteTeste(): Imagem {
+  const w = 600, h = 600, data = new Uint8ClampedArray(w * h * 4);
+  const pinta = (x0: number, y0: number, x1: number, y1: number, c: number[]) => {
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * w + x) * 4; data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; data[i + 3] = 255; }
+  };
+  pinta(0, 0, w, h, [245, 241, 232]);
+  // "flores" nos quatro cantos, encostando na borda
+  for (const [x, y] of [[0, 0], [480, 0], [0, 480], [480, 480]]) pinta(x, y, x + 120, y + 120, [150, 170, 220]);
+  // três linhas de "letras" no meio (a do meio maior: o nome)
+  const linha = (y: number, alt: number) => { for (let x = 170; x < 430; x += alt * 0.9) pinta(Math.round(x), y, Math.round(x + alt * 0.5), y + alt, [110, 97, 83]); };
+  linha(200, 12); linha(270, 36); linha(360, 12);
+  return { w, h, data };
+}
+test('convite: tira o texto, mantém os desenhos e põe a reza dentro da área livre', async () => {
+  const im = conviteTeste();
+  const a = apagaTexto(im);
+  assert.ok(a.textoAchado >= 3, `linhas achadas: ${a.textoAchado}`);
+  const px = (x: number, y: number) => Array.from(a.limpa.data.slice((y * im.w + x) * 4, (y * im.w + x) * 4 + 3));
+  for (const [x, y] of [[200, 205], [300, 285], [400, 365]]) assert.ok(px(x, y).every((v, k) => Math.abs(v - [245, 241, 232][k]) < 8), `texto ficou em ${x},${y}: ${px(x, y)}`);
+  assert.deepEqual(px(30, 30), [150, 170, 220]); // flor do canto continua
+  assert.equal(a.papel.slice(0, 2), '#f'); assert.ok(a.corTexto);
+  const cand = candidatosCapa(im, a);
+  const nome = cand.find(c => c.tipo === 'nome')!;
+  assert.ok(nome && nome.caixa.y0 < 270 / 600 && nome.caixa.y1 > 306 / 600, JSON.stringify(cand));
+  const { imagem, area } = baseDoConvite(a.limpa, 70, 100, 3, 8);
+  assert.equal(imagem.w, 76 * 8); assert.equal(imagem.h, 106 * 8);
+  assert.ok(area.x0 > 0.1 || area.y0 > 0.1, JSON.stringify(area)); // fugiu das flores
+  const p = { ...projetoBrit('livreto'), imagemFundo: { bytes: pngRGBA(imagem), tipo: 'png' as const, modo: 'painel' as const, areaTexto: area } };
+  p.capa = { ...p.capa, imagemNome: pngRGBA(recorta(im, nome.caixa)) };
+  const r = await geraPdf(p, rec);
+  writeFileSync(`${OUT}convite_livreto.pdf`, r.bytes);
+  assert.deepEqual(falhas(await verifica(r, rec, p.tema)), []);
+});
