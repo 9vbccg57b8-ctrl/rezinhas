@@ -16,7 +16,7 @@ page.on('console', m => m.type() === 'error' && erros.push(m.text()));
 page.on('workercreated', w => w.on('console', m => erros.push('worker: ' + m.text())));
 const cdp = await page.createCDPSession();
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU ?? 4) });
-await page.goto(url);
+await page.goto(url + '#/rezas');
 const clica = async texto => {
   const [b] = await page.$$(`xpath/.//button[contains(., "${texto}")]`);
   if (!b) throw new Error('botão não achado: ' + texto);

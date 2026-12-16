@@ -8,7 +8,7 @@ const page = await browser.newPage();
 await page.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 14) Mobile' });
 const erros = [];
 page.on('pageerror', e => erros.push(e.message)); page.on('console', m => m.type() === 'error' && erros.push(m.text()));
-await page.goto(srv.resolvedUrls.local[0]);
+await page.goto(srv.resolvedUrls.local[0] + '#/rezas');
 await page.evaluate(() => localStorage.clear()); await page.reload();
 const clica = async t => { const [b] = await page.$$(`xpath/.//button[contains(., "${t}")]`); if (!b) throw new Error('botão não achado: ' + t); await b.click(); await new Promise(r => setTimeout(r, 300)); };
 const shot = n => page.screenshot({ path: `../../out/e2e_brit_${n}.png`, fullPage: true });

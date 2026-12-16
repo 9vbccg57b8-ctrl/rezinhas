@@ -35,7 +35,39 @@ export function App() {
   useEffect(() => { const f = () => setRota(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   if (rota.startsWith('#/ler')) return <Ler />;
   if (rota.startsWith('#/convite')) return <Suspense fallback={<p style={{ padding: 24 }}>Carregando…</p>}><Convites /></Suspense>;
-  return <Wizard />;
+  if (rota.startsWith('#/rezas')) return <Wizard />;
+  return <Inicio />;
+}
+
+/** Tela de entrada: o que a pessoa quer fazer. */
+function Inicio() {
+  const cartoes = [
+    { href: '#/rezas', titulo: 'Rezas para imprimir', texto: 'Sanfona de rezas do casamento, livreto ou cartão do brit milá. Sai o PDF pronto para a gráfica.', icone: '📜' },
+    { href: '#/convite', titulo: 'Convites para WhatsApp', texto: 'Casamento, save the date, noivado, brit, kidush, bar mitzvá, almoço, sium e agradecimento. Sai em imagem e PDF.', icone: '💌' },
+  ];
+  return (
+    <div className="app">
+      <header><div className="marca">Rezinhas <span className="teste">versão de teste</span></div></header>
+      <main>
+        <section>
+          <h1>O que você quer fazer?</h1>
+          <p className="ajuda">Tudo grátis, direto no celular, sem cadastro.</p>
+          <div className="inicio">
+            {cartoes.map(c => (
+              <a key={c.href} className="cartao-inicio" href={c.href}>
+                <span className="icone" aria-hidden>{c.icone}</span>
+                <span><b>{c.titulo}</b><small>{c.texto}</small></span>
+              </a>
+            ))}
+            <div className="cartao-inicio em-breve" aria-disabled>
+              <span className="icone" aria-hidden>✨</span>
+              <span><b>Outros <em className="selo">em breve</em></b><small>Rezas de bar e bat mitzvá e de outros eventos.</small></span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
 }
 
 function Wizard() {
@@ -47,7 +79,7 @@ function Wizard() {
   return (
     <div className="app">
       <header>
-        <div className="marca">Rezinhas <span className="teste">versão de teste</span></div>
+        <div className="marca"><a href="#/">Rezinhas</a> · Rezas <span className="teste">versão de teste</span></div>
         <ol className="progresso" aria-label="Passos">
           {PASSOS.map((p, i) => <li key={p} className={i === s.passo ? 'atual' : i < s.passo ? 'feito' : ''} aria-current={i === s.passo ? 'step' : undefined}>{p}</li>)}
         </ol>
@@ -82,9 +114,6 @@ function PassoEvento({ s, muda }: P) {
           </button>
         ))}
       </div>
-      <a className="opcao convite-digital" href="#/convite" style={{ marginTop: 16, textDecoration: 'none' }}>
-        <span>Convite digital para WhatsApp<small>Casamento, brit, noivado, kidush, bar mitzvá e mais. Sai em imagem e PDF.</small></span>
-      </a>
       {ev?.pendentes && (
         <div className="aviso" style={{ marginTop: 16 }}>
           <b>As rezas do {ev.nome.toLowerCase()} estão em revisão.</b>

@@ -125,3 +125,13 @@ details.conferido summary { min-height: 44px; display: flex; align-items: center
 .grafica b { font-size: 17px; }
 .grafica small { font-size: 14px; opacity: .9; }
 .grafica:disabled { background: #b9b2a7; cursor: not-allowed; }
+
+/* Tela de entrada */
+.marca a { color: inherit; text-decoration: none; }
+.inicio { display: grid; gap: 12px; margin-top: 14px; }
+.cartao-inicio { display: flex; gap: 14px; align-items: center; padding: 18px 16px; min-height: 96px; border-radius: var(--raio); background: var(--papel); border: 1.5px solid var(--borda); color: var(--tinta); text-decoration: none; }
+.cartao-inicio:active { border-color: var(--destaque); }
+.cartao-inicio .icone { font-size: 30px; flex: none; }
+.cartao-inicio b { display: block; font-size: 19px; }
+.cartao-inicio small { display: block; color: var(--suave); font-size: 15px; margin-top: 4px; line-height: 1.35; }
+.cartao-inicio.em-breve { opacity: .6; }
